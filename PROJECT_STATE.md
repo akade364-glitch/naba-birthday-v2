@@ -1,15 +1,14 @@
 # Project State — `naba-birthday-v2`
 
-- **Updated:** 2026-12-30
+- **Updated:** 2026-12-30 (V3 — Photorealistic Dreamy Midnight Fantasy)
 - **Live URL:** `https://akade364-glitch.github.io/naba-birthday-v2/` (isolated Stage 6 game: `game.html`)
-- **Scope:** Main site **Stages 1–5** redesigned in warm **Semi-Realistic Painterly (`Storybook Keepsake`)** style; **Stage 6** isolated into standalone `game.html` + `game.js` (not linked from `index.html`).
-- **Kitten Rig Status:** Upgraded standard 7-pose kitten (`translate3d`, `dt`, `safeZones`, side-anchored speech bubble on Stages 3–4, `applyLanguage()` speech re-translation, locked `idle` keepsake, real `earshot` SFX). Pending user decision on final 2.5D vs 3D cat format.
-- **Done & Verified:**
-  - `styles.css`: zero Tailwind CDN, logical RTL CSS, `#room-bg-layer` behind `#fx-canvas` (zero balloon/confetti obstruction over text), dynamic `#room-candle-glow`/`#room-dim-veil` on `.candles-out`, native `<dialog>`, `:focus-visible`, `prefers-reduced-motion`, fixed `z-index: 95` `#toast-banner`, vertical centered `.intro-content`, generous Kurdish/Arabic line-height.
-  - `audio-engine.js`: Web Audio `GainNode` + `DynamicsCompressorNode` limiter (iOS Safari safe), `trackToken` race guard, global mute, `visibilitychange`, `earshot` cat buffers + positive-phase purr fallback.
-  - Audio files normalized to `-16 LUFS` (`warm_ambient`: `-15.04`, `birthday_joy`: `-15.60`, `kurdish_pus_u_pelas` upgraded from HQ Drive `128 kbps`: `-16.05`, `english_sweater_weather`: `-16.11`), all true peaks `<= -1.67 dBTP`, silence trimmed.
-  - Images: 13 original assets converted to WebP (`51.0%` smaller) + 3 museum-grade watercolor props (`envelope.webp`, `gift_box.webp`, `joy_jar.webp`).
-  - `index.html` / `app.js`: Stages 1–5 only (zero Stage 6 references), inline SVG tulip favicon (0 console 404s), strict `ckb` Unicode, unified digits, 0 `✨` spam, `allTulipsShown` persistence, painterly keepsake PNG verified visually.
-  - `game.html` / `game.js`: Isolated 6-step game with all 39+ strings translated (`ar`/`ckb`/`en`), dynamic `mixState`, selected balloon theme lookup, unique SVG clone IDs, and `DPR`+`dt` butterfly field.
-  - Local mobile QA (`390×844`): verified visually across all Stages 1–5, all 3 languages (`ar`/`ckb`/`en`), keepsake PNG, and standalone `game.html`.
-- **Remaining:** Real iOS Safari speaker/mic hardware untested in Linux sandbox; ~25h before `2027-01-01` target.
+- **Scope:** Main site **Stages 1–5** transformed into **Photorealistic Dreamy Midnight Fantasy** (`#040B1A`→`#0B2246`, silver-blue moonlight `#6EC6FF`/`#DCEEFF`, pinpoint gold `#F2C97D`); **Stage 6** remains strictly isolated in standalone `game.html` + `game.js` (zero links or asset fetches from `index.html`).
+- **Kitten Rig Status:** Existing 7-pose kitten (`assets/kitten*.webp`) preserved intact (user has not finalized 2.5D vs 3D cat format) and harmonized to moonlight / warm candlelight (`body.stage3-candles-lit`).
+- **Done & Verified (V3):**
+  - `assets/`: 7 new photorealistic WebPs (`field_bg.webp` 1080×1920, `room_bg.webp` 1080×1920, `luxury_cake.webp` 640×853 with exactly 5 unlit candles, `envelope.webp`, `joy_jar.webp`, `gift_box.webp`, `tulip_secret.webp`) with zero-halo BFS alpha cutouts and exact Kasa-fitted moon & 5 wick coordinates.
+  - `styles.css`: quiet frosted Glassmorphism (`#DCEEFF22` borders), `#field-bg-layer`, `#room-moon-veil` cool shift on `.candles-out`, `@starting-style` dialogs, moonlit cotton vellum `.parchment-card`, `.secret-tulip-btn` organic tilt/glow, `.table-tabpanel`, mobile-safe `.finale-dock`, `.bf-result-overlay`.
+  - `painterly-canvas.js`: cover-crop sync, breathing moon corona, drifting nocturnal mist, 3-layer bokeh/fireflies, lantern tulip reflections, translucent glass-silk butterflies, and `renderMidnightKeepsakeCard` (`1080×1440`).
+  - `audio-engine.js`: unconditional `muted` sync, same-track re-select guard, `duckMusic` hold, click-free `visibilitychange` resume, `baseRate` pitch param, and `playGlassChime()`.
+  - `index.html` / `app.js`: WAI-ARIA `tablist`/`tabpanel` + RTL arrow keys, `fetchpriority="high/low"` (no `loading="lazy"` on hidden fixed images), `hintDialog` close trap fix, hardened mic lifecycle (`dt` `blowAccum`, disconnect, double-click & `visibilitychange` guards), `kAnimTimer` & candle/envelope/jar timer cleanup, `pointercancel` handlers, `#wish-input` Enter key, full `ar`/`ckb`/`en` `a11y` localization, typo & stray `!` fixes.
+  - `game.html` / `game.js`: midnight favicon, `.bf-result-overlay`, `'joy'` default track label, balloon cap/cleanup, `needTulips` toast, butterfly canvas resize handler, strict `ckb`/digit/copy audit (0 errors).
+- **Remaining:** Real iOS Safari speaker/mic hardware untested in Linux sandbox; ~24–25h before `2027-01-01` target; final cat decision (2.5D vs 3D) pending user choice.

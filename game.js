@@ -65,14 +65,14 @@ const GAME_I18N = {
     mixStates: {
       prompt: 'حرّكي إصبعكِ داخل الوعاء للخلط',
       done: 'العجينة جاهزة للفرن',
-      baking: 'الكعكة في الفرن، دقائق وتجهز',
+      baking: 'الكعكة في الفرن، لحظات وتجهز',
       ready: 'الكعكة جاهزة للتزيين'
     },
     stirBtn: 'اخلطي واعجني',
     bakeBtn: 'اخبزي الكعكة',
     next2: 'تزيين الكعكة',
     flavors: { pink: 'فراولة', vanilla: 'فانيليا', lavender: 'لافندر', choco: 'شوكولاتة' },
-    toppings: { strawberries: 'فراولة', macarons: 'ماكرون', flowers: 'ورد', gold: 'ذهب', candles: 'شموع المتجر' },
+    toppings: { strawberries: 'فراولة', macarons: 'ماكرون', flowers: 'ورد', gold: 'رقائق ذهب', candles: 'شموع المتجر' },
     next3: 'إلى حقل التوليب',
     picked: (n) => `المقطوفة: ${n} / ٥`,
     next4: 'العودة لغرفة الحفلة',
@@ -80,15 +80,35 @@ const GAME_I18N = {
     cheer: 'احتفلي وأطعمي القطة',
     next5: 'الخروج لساحة الفراشات',
     winTitle: 'أحسنتِ يا نبأ',
-    winSub: (n) => `اصطدنا ${n} فراشة معاً تحت القمر`,
+    winSub: (n) => {
+      if (n === 1) return 'اصطدنا فراشة واحدة معاً تحت القمر';
+      if (n === 2) return 'اصطدنا فراشتين معاً تحت القمر';
+      if (n >= 3 && n <= 10) return `اصطدنا ${fmtNum(n)} فراشات معاً تحت القمر`;
+      return `اصطدنا ${fmtNum(n)} فراشة معاً تحت القمر`;
+    },
     replayBtn: 'العبي مرة أخرى',
     finishBtn: 'العودة للهدية',
-    needItems: 'اختاري مكوناً واحداً على الأقل'
+    needItems: 'اختاري مكوناً واحداً على الأقل',
+    needTulips: 'اقطفي زهرة توليب واحدة على الأقل',
+    secUnit: ' ث',
+    langAria: 'تغيير اللغة',
+    playAria: 'تشغيل أو إيقاف الموسيقى',
+    playlistAria: 'قائمة الموسيقى',
+    closeAria: 'إغلاق',
+    stepsNavAria: 'خطوات الحفلة',
+    stepNames: { 1: 'المتجر', 2: 'المطبخ', 3: 'التزيين', 4: 'الحقل', 5: 'الحفلة', 6: 'الفراشات' },
+    bowlAria: 'وعاء الخلط',
+    cakeAria: 'كعكة مزينة',
+    tulipAria: (n) => `زهرة ${n}`,
+    vaseAlt: 'مزهرية توليب',
+    kittenAlt: 'القطة المرافقة',
+    bfCanvasAria: 'ساحة اصطياد الفراشات',
+    bfSectionAria: 'لعبة اصطياد الفراشات'
   },
   ckb: {
     dir: 'rtl',
     langChip: 'کوردی',
-    pageTitle: 'یاری ئاهەنگ — دیاریی نەبە',
+    pageTitle: 'یاریی ئاهەنگ — دیاریی نەبە',
     back: 'گەڕانەوە',
     home: 'دیاری',
     muteAria: 'بێدەنگکردن',
@@ -107,7 +127,7 @@ const GAME_I18N = {
       2: 'کەرەستەکان تێبکە، هەویرەکە تێکەڵ بکە و بیخەرە فڕنەوە',
       3: 'کێکەکەت بە تام و شلیک و مۆمەکانی دووکان بڕازێنەوە',
       4: '٥ گوڵی تولیپ بچنە بۆ گوڵدانی ئاهەنگەکەمان',
-      5: 'باڵۆنەکان فوو بدە و پێکەوە ئاهەنگ بگێڕین',
+      5: 'فوو لە باڵۆنەکان بدە و پێکەوە ئاهەنگ بگێڕین',
       6: 'پەنجە بنێ بە هەر شوێنێک تا پشیلەکە پەپوولەکان بگرێت'
     },
     kittenShort: {
@@ -137,18 +157,33 @@ const GAME_I18N = {
     bakeBtn: 'بیخەرە فڕنەوە',
     next2: 'ڕازاندنەوەی کێک',
     flavors: { pink: 'شلیک', vanilla: 'ڤانێلا', lavender: 'لاڤێندەر', choco: 'شۆکۆلاتە' },
-    toppings: { strawberries: 'شلیک', macarons: 'ماکرۆن', flowers: 'گوڵ', gold: 'زێڕ', candles: 'مۆمەکانی دووکان' },
+    toppings: { strawberries: 'شلیک', macarons: 'ماکرۆن', flowers: 'گوڵ', gold: 'پەڕەی زێڕ', candles: 'مۆمەکانی دووکان' },
     next3: 'بۆ کێڵگەی تولیپ',
     picked: (n) => `چنراو: ${n} / ٥`,
     next4: 'گەڕانەوە بۆ ژووری ئاهەنگ',
-    inflate: (n) => `باڵۆنێک هەڵبفوێنە (${n}/٥)`,
+    inflate: (n) => `فوو لە باڵۆنێک بکە (${n}/٥)`,
     cheer: 'کێک بدە بە پشیلەکە',
     next5: 'دەرچوون بۆ گرتنی پەپوولە',
     winTitle: 'ئافەرین نەبە',
-    winSub: (n) => `پێکەوە ${n} پەپوولەمان گرت لەژێر مانگدا`,
+    winSub: (n) => `پێکەوە ${fmtNum(n)} پەپوولەمان گرت لەژێر مانگدا`,
     replayBtn: 'دیسان یاری بکە',
     finishBtn: 'گەڕانەوە بۆ دیاری',
-    needItems: 'بە لایەنی کەمەوە یەک کەرەستە هەڵبژێرە'
+    needItems: 'بە لایەنی کەمەوە یەک کەرەستە هەڵبژێرە',
+    needTulips: 'بە لایەنی کەمەوە یەک گوڵی تولیپ بچنە',
+    secUnit: ' چ',
+    langAria: 'گۆڕینی زمان',
+    playAria: 'کارپێکردن یان وەستاندنی مۆسیقا',
+    playlistAria: 'لیستی مۆسیقا',
+    closeAria: 'داخستن',
+    stepsNavAria: 'هەنگاوەکانی ئاهەنگ',
+    stepNames: { 1: 'دووکان', 2: 'چێشتخانە', 3: 'ڕازاندنەوە', 4: 'کێڵگە', 5: 'ئاهەنگ', 6: 'پەپوولەکان' },
+    bowlAria: 'قاپی تێکەڵکردن',
+    cakeAria: 'کێکی ڕازاوە',
+    tulipAria: (n) => `گوڵی ${n}`,
+    vaseAlt: 'گوڵدانی تولیپ',
+    kittenAlt: 'پشیلە هاوڕێکە',
+    bfCanvasAria: 'گۆڕەپانی گرتنی پەپوولە',
+    bfSectionAria: 'یاریی گرتنی پەپوولە'
   },
   en: {
     dir: 'ltr',
@@ -210,10 +245,25 @@ const GAME_I18N = {
     cheer: 'Celebrate & feed kitten',
     next5: 'Catch butterflies',
     winTitle: 'Well done, Naba',
-    winSub: (n) => `We caught ${n} butterflies under the moon`,
+    winSub: (n) => `We caught ${n} ${n === 1 ? 'butterfly' : 'butterflies'} under the moon`,
     replayBtn: 'Play again',
     finishBtn: 'Back to gift',
-    needItems: 'Pick at least one item first'
+    needItems: 'Pick at least one item first',
+    needTulips: 'Pick at least one tulip first',
+    secUnit: 's',
+    langAria: 'Change language',
+    playAria: 'Play or pause music',
+    playlistAria: 'Music playlist',
+    closeAria: 'Close',
+    stepsNavAria: 'Party steps',
+    stepNames: { 1: 'Shop', 2: 'Kitchen', 3: 'Decorate', 4: 'Meadow', 5: 'Party', 6: 'Butterflies' },
+    bowlAria: 'Mixing bowl',
+    cakeAria: 'Decorated cake',
+    tulipAria: (n) => `Tulip ${n}`,
+    vaseAlt: 'Tulip vase',
+    kittenAlt: 'Companion kitten',
+    bfCanvasAria: 'Butterfly catching field',
+    bfSectionAria: 'Butterfly catching game'
   }
 };
 
@@ -254,7 +304,17 @@ const CANDLE_STYLES = {
   pastel: ['#c96a7b', '#d4a359', '#9b83ab']
 };
 
-const audio = createAudioEngine(() => updateMusicUI());
+const audio = createAudioEngine(() => updateMusicUI(), 'joy');
+let firstAudioGestureDone = false;
+document.addEventListener('pointerdown', (e) => {
+  if (firstAudioGestureDone) return;
+  if (e.target && e.target.closest && e.target.closest('#music-play-btn, #audio-mute-btn, #music-drawer-toggle, #music-dialog')) {
+    firstAudioGestureDone = true;
+    return;
+  }
+  firstAudioGestureDone = true;
+  audio.syncSceneAutoMusic('joy');
+}, { capture: true });
 
 // ---- Global FX Canvas (Balloons using selected theme!) ----
 const fxCanvas = document.getElementById('fx-canvas');
@@ -272,6 +332,7 @@ function resizeFx() {
 }
 
 function spawnFestiveBalloon(fromBottom = true) {
+  if (balloons.length >= 6) return;
   const palSet = BALLOON_THEMES_PAINTERLY[gState.balloonTheme] || BALLOON_THEMES_PAINTERLY.rose;
   const pal = palSet[Math.floor(Math.random() * palSet.length)];
   const rx = 17 + Math.random() * 9;
@@ -449,6 +510,26 @@ function pulseKitten(pose = 'surprised', dur = 1600) {
   kEmotionUntil = performance.now() + dur;
 }
 
+function updateMixPctEl() {
+  const pctEl = document.getElementById('kitchen-mix-pct');
+  if (!pctEl) return;
+  if (currentLang === 'en') {
+    pctEl.dir = 'ltr';
+    pctEl.textContent = `${gState.mixPct}%`;
+  } else {
+    pctEl.dir = 'rtl';
+    pctEl.textContent = `${fmtNum(gState.mixPct)}٪`;
+  }
+}
+
+function updateBfTimerEl() {
+  const t = GAME_I18N[currentLang];
+  const timerEl = document.getElementById('bf-timer-label');
+  if (!timerEl) return;
+  timerEl.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+  timerEl.textContent = `${fmtNum(bfTimeLeft)}${t.secUnit}`;
+}
+
 // ---- Sync All 39+ Translations ----
 function applyLanguage(lang) {
   currentLang = lang === 'ku' ? 'ckb' : (GAME_I18N[lang] ? lang : 'ar');
@@ -459,11 +540,35 @@ function applyLanguage(lang) {
   document.title = t.pageTitle;
 
   document.getElementById('quick-lang-label').textContent = t.langChip;
+  document.getElementById('quick-lang-btn').setAttribute('aria-label', t.langAria);
+  document.getElementById('music-play-btn').setAttribute('aria-label', t.playAria);
+  document.getElementById('music-drawer-toggle').setAttribute('aria-label', t.playlistAria);
+  document.getElementById('music-close-btn').setAttribute('aria-label', t.closeAria);
   document.getElementById('game-back-label').textContent = t.back;
   document.getElementById('game-back-btn').setAttribute('aria-label', t.back);
   document.getElementById('home-gift-label').textContent = t.home;
   document.getElementById('home-gift-link').setAttribute('aria-label', t.home);
   document.getElementById('game-guide-text').textContent = t.guides[gState.step] || t.guides[1];
+
+  const stepsNav = document.querySelector('[role="navigation"]');
+  if (stepsNav) stepsNav.setAttribute('aria-label', t.stepsNavAria);
+  document.querySelectorAll('.game-step-pill').forEach((pill) => {
+    const s = Number(pill.dataset.gstep);
+    if (t.stepNames[s]) pill.setAttribute('aria-label', t.stepNames[s]);
+  });
+
+  const bowlSvg = document.querySelector('#mixing-bowl-zone svg');
+  if (bowlSvg) bowlSvg.setAttribute('aria-label', t.bowlAria);
+  document.getElementById('custom-cake-svg').setAttribute('aria-label', t.cakeAria);
+  document.querySelectorAll('[data-pick-tulip]').forEach((btn) => {
+    const idx = Number(btn.dataset.pickTulip) + 1;
+    btn.setAttribute('aria-label', t.tulipAria(fmtNum(idx)));
+  });
+  const vaseImg = document.querySelector('img[src="assets/tulip_vase.webp"]');
+  if (vaseImg) vaseImg.setAttribute('alt', t.vaseAlt);
+  kittenImg.setAttribute('alt', t.kittenAlt);
+  document.getElementById('butterfly-game-canvas').setAttribute('aria-label', t.bfCanvasAria);
+  document.getElementById('gstep-6').setAttribute('aria-label', t.bfSectionAria);
 
   document.getElementById('ing-flour-lbl').textContent = t.ing.flour;
   document.getElementById('ing-cream-lbl').textContent = t.ing.cream;
@@ -488,7 +593,7 @@ function applyLanguage(lang) {
   document.getElementById('shop-basket-status').textContent = t.basket(fmtNum(gState.boughtIngs.size));
   document.getElementById('g-next-1').textContent = t.next1;
   document.getElementById('kitchen-mix-label').textContent = t.mixStates[mixState] || t.mixStates.prompt;
-  document.getElementById('kitchen-mix-pct').textContent = `${gState.mixPct}%`;
+  updateMixPctEl();
   document.getElementById('kitchen-stir-btn').textContent = t.stirBtn;
   document.getElementById('kitchen-bake-btn').textContent = t.bakeBtn;
   document.getElementById('g-next-2').textContent = t.next2;
@@ -509,10 +614,12 @@ function applyLanguage(lang) {
   document.getElementById('inflate-balloon-btn').textContent = t.inflate(fmtNum(gState.balloonsInflated));
   document.getElementById('g-party-cheer-btn').textContent = t.cheer;
   document.getElementById('g-next-5').textContent = t.next5;
+  document.getElementById('bf-score-num').textContent = fmtNum(bfScore);
+  updateBfTimerEl();
   document.getElementById('bf-replay-btn').textContent = t.replayBtn;
   document.getElementById('bf-finish-link').textContent = t.finishBtn;
   document.getElementById('bf-win-title').textContent = t.winTitle;
-  document.getElementById('bf-win-sub').textContent = t.winSub(fmtNum(bfScore));
+  document.getElementById('bf-win-sub').textContent = t.winSub(bfScore);
 
   if (!kittenSpeech.classList.contains('hidden') && gState.step < 6) {
     kittenSpeech.textContent = t.kittenShort[gState.step] || '';
@@ -525,6 +632,9 @@ function applyLanguage(lang) {
 // ---- Step Navigation ----
 function enterStep(stepNum) {
   gState.step = stepNum;
+  if (stepNum !== 5) {
+    balloons.length = 0; // Zero balloon leakage outside Step 5 (Steps 1-4 & Step 6)
+  }
   const root = document.getElementById('game-root');
   root.classList.remove('shop-scene-bg', 'kitchen-scene-bg', 'meadow-scene-bg', 'luxury-room-bg', 'field-scene-bg');
   if (stepNum === 1) root.classList.add('shop-scene-bg');
@@ -546,7 +656,6 @@ function enterStep(stepNum) {
   const bfCanvas = document.getElementById('butterfly-game-canvas');
   const bfHud = document.getElementById('bf-live-hud');
   if (stepNum === 6) {
-    balloons.length = 0; // Zero balloon leakage over Butterfly Field!
     kittenActor.classList.add('is-hidden');
     bfCanvas.classList.remove('hidden');
     bfHud.classList.remove('hidden');
@@ -651,7 +760,7 @@ document.querySelectorAll('[data-pour]').forEach((btn) => {
 function doMixStep() {
   if (gState.baked || gState.mixPct >= 100) return;
   gState.mixPct = Math.min(100, gState.mixPct + 10);
-  document.getElementById('kitchen-mix-pct').textContent = `${gState.mixPct}%`;
+  updateMixPctEl();
   document.getElementById('kitchen-mix-fill').style.width = `${gState.mixPct}%`;
   audio.playSoftChime();
   if (gState.mixPct >= 100) {
@@ -777,7 +886,10 @@ document.getElementById('g-next-1').addEventListener('click', () => {
 });
 document.getElementById('g-next-2').addEventListener('click', () => { audio.playSoftChime(); enterStep(3); });
 document.getElementById('g-next-3').addEventListener('click', () => { audio.playSoftChime(); enterStep(4); });
-document.getElementById('g-next-4').addEventListener('click', () => { audio.playSoftChime(); enterStep(5); });
+document.getElementById('g-next-4').addEventListener('click', () => {
+  if (gState.pickedTulips.length === 0) { showToast(GAME_I18N[currentLang].needTulips); return; }
+  audio.playSoftChime(); enterStep(5);
+});
 document.getElementById('g-next-5').addEventListener('click', () => { audio.playSoftChime(); enterStep(6); });
 
 // ---- Step 6: Butterfly Field (DPR + deltaTime + Painterly Canvas!) ----
@@ -810,29 +922,44 @@ function spawnTarget() {
   };
 }
 
+function resizeButterflyCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  bfW = window.innerWidth;
+  bfH = window.innerHeight;
+  bfCanvas.width = Math.round(bfW * dpr);
+  bfCanvas.height = Math.round(bfH * dpr);
+  bfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bfCat.x = Math.max(44, Math.min(bfW - 44, bfCat.x));
+  bfCat.y = Math.max(120, Math.min(bfH - 64, bfCat.y));
+  bfCat.tx = Math.max(44, Math.min(bfW - 44, bfCat.tx));
+  bfCat.ty = Math.max(120, Math.min(bfH - 64, bfCat.ty));
+  bfTargets.forEach((b) => {
+    b.x = Math.max(22, Math.min(bfW - 22, b.x));
+    b.y = Math.max(115, Math.min(bfH - 78, b.y));
+  });
+  bfStars = Array.from({ length: 85 }, () => ({ x: Math.random() * bfW, y: Math.random() * bfH * 0.72, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6 }));
+}
+
 function startButterflyGame() {
   stopButterflyGame();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  bfW = window.innerWidth; bfH = window.innerHeight;
-  bfCanvas.width = Math.round(bfW * dpr); bfCanvas.height = Math.round(bfH * dpr);
-  bfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
+  bfW = window.innerWidth;
+  bfH = window.innerHeight;
   bfRunning = true; bfScore = 0; bfTimeLeft = 30; bfLast = performance.now();
   bfCat = { x: bfW / 2, y: bfH * 0.72, tx: bfW / 2, ty: bfH * 0.72, jumpT: 0, facingLeft: false };
   bfTargets = Array.from({ length: 7 }, spawnTarget);
-  bfStars = Array.from({ length: 85 }, () => ({ x: Math.random() * bfW, y: Math.random() * bfH * 0.72, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6 }));
   bfSparkles = [];
+  resizeButterflyCanvas();
   document.getElementById('bf-result-overlay').classList.add('hidden');
   document.getElementById('bf-score-num').textContent = fmtNum(0);
-  document.getElementById('bf-timer-label').textContent = '30s';
+  updateBfTimerEl();
 
   bfTimerInt = setInterval(() => {
     if (!bfRunning) return;
     bfTimeLeft--;
-    document.getElementById('bf-timer-label').textContent = `${bfTimeLeft}s`;
+    updateBfTimerEl();
     if (bfTimeLeft <= 0) {
       stopButterflyGame();
-      document.getElementById('bf-win-sub').textContent = GAME_I18N[currentLang].winSub(fmtNum(bfScore));
+      document.getElementById('bf-win-sub').textContent = GAME_I18N[currentLang].winSub(bfScore);
       document.getElementById('bf-result-overlay').classList.remove('hidden');
       launchConfetti(60);
       audio.playCatPurr();
@@ -921,7 +1048,11 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-window.addEventListener('resize', () => { resizeFx(); placeKitten(kX, kY); });
+window.addEventListener('resize', () => {
+  resizeFx();
+  placeKitten(kX, kY);
+  if (bfRunning) resizeButterflyCanvas();
+});
 resizeFx();
 enterStep(1);
 requestAnimationFrame(tick);

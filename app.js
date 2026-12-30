@@ -1,14 +1,17 @@
 import { TRACK_DEFS, createAudioEngine } from './audio-engine.js';
 import {
-  TULIP_PALETTES,
   BALLOON_THEMES_PAINTERLY,
   createPainterlyMoonCanvas,
-  drawPainterlyMoon,
-  drawPainterlyTulip,
   drawPainterlyButterfly,
   drawPainterlyBalloon,
   drawSkyLantern,
-  wrapCanvasText
+  computeCoverRect,
+  drawBreathingMoonCorona,
+  drawNocturnalMist,
+  createBokehParticles,
+  updateAndDrawBokeh,
+  drawLanternTulipReflection,
+  renderMidnightKeepsakeCard
 } from './painterly-canvas.js';
 
 /* =========================================================
@@ -27,7 +30,7 @@ const I18N = {
     muteAria: 'كتم الصوت',
     unmuteAria: 'تشغيل الصوت',
     dateSeal: '١/١',
-    hint: 'اضغطي على اسمكِ للدخول. يمكنكِ سحب القطة لأي مكان، أو لمسها ولِمس الفراشة للعب والحديث معهما.',
+    hint: 'اضغطي على اسمكِ للدخول. يمكنكِ سحب القطة لأي مكان، أو لمسها ولمس الفراشة للعب والحديث معهما.',
     hintOk: 'هيا نبدأ',
     welcomeSub: 'ليلة هادئة تحت القمر لكِ',
     name: 'نبأ',
@@ -171,7 +174,29 @@ const I18N = {
     },
     toastKeepsake: 'تم حفظ بطاقة الذكرى',
     toastMicDenied: 'الميكروفون غير متاح، استخدمي زر اللمس',
-    defaultWish: 'عام هادئ ومليء بالطمأنينة يا نبأ'
+    defaultWish: 'عام هادئ ومليء بالطمأنينة يا نبأ',
+    a11y: {
+      navStagesAria: 'مراحل الهدية',
+      stageDotLabels: ['حقل التوليب', 'غرفة الكعكة', 'الطاولة والرسالة', 'الفوانيس والذكرى'],
+      langSwitchAria: 'تغيير اللغة',
+      playPauseAria: 'تشغيل أو إيقاف الموسيقى',
+      playlistAria: 'قائمة الموسيقى',
+      closeAria: 'إغلاق',
+      hintHeading: 'تلميح سريع',
+      stage1Aria: 'اختيار اللغة',
+      stage2Aria: 'مدخل حقل التوليب',
+      stage3Aria: 'غرفة الكعكة والشموع',
+      stage4Aria: 'الطاولة والرسالة والهدية',
+      stage5Aria: 'حقل التوليب والفوانيس',
+      kittenAlt: 'القطة المرافقة',
+      cakeHitAria: 'كعكة عيد الميلاد',
+      cakeImgAlt: 'كعكة عيد الميلاد بالشموع',
+      knifeAria: 'تقطيع الكعكة بالسكين',
+      tableTabsAria: 'محتويات الطاولة',
+      tulipAria: ['زهرة توليب ١', 'زهرة توليب ٢', 'زهرة توليب ٣', 'زهرة توليب ٤', 'زهرة توليب ٥'],
+      wishInputAria: 'أمنية العام الجديد',
+      butterflyAria: 'اللعب مع الفراشة'
+    }
   },
   ckb: {
     dir: 'rtl',
@@ -292,7 +317,7 @@ const I18N = {
         'ئەم کێکە چەند جوانە نەبە، مۆمەکان بکوژێنەوە و یەکەم پارچەم بۆ هەڵبگرە'
       ],
       windBlow: [
-        'ئۆۆۆه! فووەکەت زۆر بەهێز بوو، منیش فڕیم. کوا پارچە کێکەکەم؟'
+        'ئۆۆۆه، فووەکەت زۆر بەهێز بوو، منیش فڕیم. کوا پارچە کێکەکەم؟'
       ],
       cakeSliced: [
         'کێکەکە بڕدرا، من ئامادەم، پارچەیەکی خۆشم پێ بدە نەبە'
@@ -310,7 +335,7 @@ const I18N = {
         'گوڵە تولیپەکان دەدرەوشێنەوە بۆ تۆ، چەند جوانن'
       ],
       jumpLantern: [
-        'بوەستە فانۆس! دەمەوێت بزانم خۆزگەی نەبە چییە لە ناویدا'
+        'بوەستە فانۆس، دەمەوێت بزانم خۆزگەی نەبە چییە لە ناویدا'
       ],
       balloonPop: [
         'بووپ، حەزم لە تەقاندنی باڵۆنەکانە'
@@ -318,7 +343,29 @@ const I18N = {
     },
     toastKeepsake: 'کارتی یادگارییەکە هەڵگیرا',
     toastMicDenied: 'مایکرۆفۆن کارا نەبوو، دوگمەی دەست بەکاربهێنە',
-    defaultWish: 'ساڵێکی پڕ لە خۆشی و ئارامی بۆ تۆ نەبە'
+    defaultWish: 'ساڵێکی پڕ لە خۆشی و ئارامی بۆ تۆ نەبە',
+    a11y: {
+      navStagesAria: 'قۆناغەکانی دیارییەکە',
+      stageDotLabels: ['باخچەی تولیپ', 'ژووری کێک', 'مێز و نامە', 'فانۆس و یادگاری'],
+      langSwitchAria: 'گۆڕینی زمان',
+      playPauseAria: 'لێدان یان ڕاگرتنی مۆسیقا',
+      playlistAria: 'لیستی مۆسیقا',
+      closeAria: 'داخستن',
+      hintHeading: 'ڕێنماییی خێرا',
+      stage1Aria: 'هەڵبژاردنی زمان',
+      stage2Aria: 'دەروازەی باخچەی تولیپ',
+      stage3Aria: 'ژووری کێک و مۆمەکان',
+      stage4Aria: 'مێز و نامە و دیاری',
+      stage5Aria: 'باخچەی تولیپ و فانۆسەکان',
+      kittenAlt: 'پشیلە هاوڕێکە',
+      cakeHitAria: 'کێکی ڕۆژبوون',
+      cakeImgAlt: 'کێکی ڕۆژبوون بە مۆمەکانەوە',
+      knifeAria: 'بڕینی کێک بە چەقۆ',
+      tableTabsAria: 'بەشەکانی مێزەکە',
+      tulipAria: ['گوڵی تولیپی ١', 'گوڵی تولیپی ٢', 'گوڵی تولیپی ٣', 'گوڵی تولیپی ٤', 'گوڵی تولیپی ٥'],
+      wishInputAria: 'خۆزگەی ساڵی نوێ',
+      butterflyAria: 'یاریکردن لەگەڵ پەپوولەکە'
+    }
   },
   en: {
     dir: 'ltr',
@@ -465,7 +512,29 @@ I wish you a year as lovely and bright as you are.`,
     },
     toastKeepsake: 'Keepsake card saved',
     toastMicDenied: 'Microphone unavailable — use the tap button',
-    defaultWish: 'A quiet wish for a gentle year ahead, Naba'
+    defaultWish: 'A quiet wish for a gentle year ahead, Naba',
+    a11y: {
+      navStagesAria: 'Gift stages',
+      stageDotLabels: ['Tulip field', 'Cake room', 'Table and letter', 'Lanterns and keepsake'],
+      langSwitchAria: 'Change language',
+      playPauseAria: 'Play or pause music',
+      playlistAria: 'Music playlist',
+      closeAria: 'Close',
+      hintHeading: 'Quick hint',
+      stage1Aria: 'Language selection',
+      stage2Aria: 'Tulip field entrance',
+      stage3Aria: 'Cake and candles room',
+      stage4Aria: 'Table, letter, and gift',
+      stage5Aria: 'Tulip field and lanterns',
+      kittenAlt: 'Companion kitten',
+      cakeHitAria: 'Birthday cake',
+      cakeImgAlt: 'Birthday cake with candles',
+      knifeAria: 'Slice the cake with the knife',
+      tableTabsAria: 'Table contents',
+      tulipAria: ['Tulip 1', 'Tulip 2', 'Tulip 3', 'Tulip 4', 'Tulip 5'],
+      wishInputAria: 'New year wish',
+      butterflyAria: 'Play with the butterfly'
+    }
   }
 };
 
@@ -493,14 +562,23 @@ function normalizeLang(lang) {
 }
 
 /* =========================================================
-   3. NIGHT TULIP FIELD CANVAS (DPR + deltaTime + Painterly!)
+   3. PHOTOREALISTIC MIDNIGHT ATMOSPHERE CANVAS (Transparent!)
+   - Composites live corona, mist, bokeh, fireflies, lanterns &
+     butterflies over #field-bg-img (assets/field_bg.webp)
    ========================================================= */
+const fieldBgLayer = document.getElementById('field-bg-layer');
+const fieldBgImg = document.getElementById('field-bg-img');
 const nightCanvas = document.getElementById('night-canvas');
 const nCtx = nightCanvas.getContext('2d');
 const moonSprite = createPainterlyMoonCanvas(256);
 
+const FIELD_IMG_W = 1080;
+const FIELD_IMG_H = 1920;
+const FIELD_MOON_POS = { cx: 0.4968, cy: 0.2126, r_w: 0.116, r_h: 0.0653 };
+const KEEPSAKE_MOON_POS = { nx: FIELD_MOON_POS.cx, ny: FIELD_MOON_POS.cy, nr: FIELD_MOON_POS.r_w };
+
 let nW = 0, nH = 0, nDpr = 1;
-let stars = [], shootingStars = [], tulips = [], fireflies = [], ambientButterflies = [];
+let bokehParticles = [], shootingStars = [], ambientButterflies = [];
 let skyLanterns = [], fireworks = [];
 
 function resizeNightCanvas() {
@@ -511,75 +589,53 @@ function resizeNightCanvas() {
   nightCanvas.height = Math.round(nH * nDpr);
   nCtx.setTransform(nDpr, 0, 0, nDpr, 0, 0);
 
-  const starCount = Math.min(180, Math.floor((nW * nH) / 5200));
-  const starTints = ['251,246,238', '244,232,208', '214,226,246', '244,222,226'];
-  stars = Array.from({ length: starCount }, () => ({
-    x: Math.random() * nW,
-    y: Math.random() * nH * 0.74,
-    r: Math.random() * 1.45 + 0.35,
-    phase: Math.random() * Math.PI * 2,
-    speed: 0.7 + Math.random() * 1.6,
-    tint: starTints[Math.floor(Math.random() * starTints.length)]
-  }));
-
-  const tulipCount = Math.max(38, Math.floor(nW / 18));
-  tulips = Array.from({ length: tulipCount }, (_, i) => {
-    const depth = Math.random();
-    return {
-      x: (i / tulipCount) * nW + (Math.random() * 20 - 10),
-      baseY: nH - (6 + (1 - depth) * (nH * 0.16)),
-      height: 54 + depth * 70 + Math.random() * 18,
-      palette: TULIP_PALETTES[Math.floor(Math.random() * TULIP_PALETTES.length)],
-      swayPhase: Math.random() * Math.PI * 2,
-      swayAmp: 4.5 + depth * 6.5,
-      scale: 0.65 + depth * 0.56,
-      shade: (1 - depth) * 0.28
-    };
-  }).sort((a, b) => a.baseY - b.baseY);
-
-  fireflies = Array.from({ length: 24 }, () => ({
-    x: Math.random() * nW,
-    y: nH * 0.45 + Math.random() * nH * 0.48,
-    vx: (Math.random() - 0.5) * 22,
-    vy: (Math.random() - 0.5) * 16,
-    phase: Math.random() * Math.PI * 2
-  }));
+  bokehParticles = createBokehParticles(nW, nH);
 
   ambientButterflies = Array.from({ length: 7 }, () => ({
     x: Math.random() * nW,
-    y: nH * 0.24 + Math.random() * nH * 0.52,
-    vx: (Math.random() - 0.5) * 48,
-    vy: (Math.random() - 0.5) * 24,
+    y: nH * 0.2 + Math.random() * nH * 0.54,
+    vx: (Math.random() - 0.5) * 44,
+    vy: (Math.random() - 0.5) * 22,
     wingPhase: Math.random() * Math.PI * 2,
-    color: ['#d4a359', '#c96a7b', '#ad829d', '#b8cbd9'][Math.floor(Math.random() * 4)],
+    color: ['#6ec6ff', '#dceeff', '#9ec5f2', '#f2c97d'][Math.floor(Math.random() * 4)],
     size: 7.5 + Math.random() * 4.5
   }));
 }
 
+function getScreenMoonPos() {
+  const cover = computeCoverRect(FIELD_IMG_W, FIELD_IMG_H, nW, nH);
+  return {
+    x: cover.offsetX + FIELD_MOON_POS.cx * FIELD_IMG_W * cover.scale,
+    y: cover.offsetY + FIELD_MOON_POS.cy * FIELD_IMG_H * cover.scale,
+    r: FIELD_MOON_POS.r_w * FIELD_IMG_W * cover.scale
+  };
+}
+
 function spawnSkyLantern(wishText) {
   skyLanterns.push({
-    x: nW * (0.28 + Math.random() * 0.44),
-    y: nH * 0.8,
-    vx: (Math.random() - 0.5) * 16,
-    vy: -(44 + Math.random() * 20),
+    x: nW * (0.26 + Math.random() * 0.48),
+    y: nH * 0.79,
+    vx: (Math.random() - 0.5) * 14,
+    vy: -(42 + Math.random() * 18),
     wobble: Math.random() * Math.PI * 2,
-    scale: 0.92 + Math.random() * 0.24,
+    scale: 0.94 + Math.random() * 0.24,
+    seed: Math.random() * 100,
     text: wishText || ''
   });
 }
 
 function spawnFireworkBurst(x, y) {
-  const palette = ['#f0d6a3', '#d4a359', '#c96a7b', '#ead0d5', '#fbf6ee'];
-  for (let i = 0; i < 34; i++) {
-    const ang = (Math.PI * 2 * i) / 34 + (Math.random() - 0.5) * 0.16;
-    const spd = 72 + Math.random() * 140;
+  const palette = ['#f2c97d', '#eef6ff', '#6ec6ff', '#d4a359', '#9ec5f2'];
+  for (let i = 0; i < 32; i++) {
+    const ang = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.16;
+    const spd = 68 + Math.random() * 136;
     fireworks.push({
       x, y,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
       color: palette[Math.floor(Math.random() * palette.length)],
       life: 1,
-      r: 1.6 + Math.random() * 1.4
+      r: 1.5 + Math.random() * 1.4
     });
   }
 }
@@ -591,45 +647,20 @@ function getCanvasFontFamily() {
 }
 
 function renderNightScene(time, dt) {
-  const grad = nCtx.createLinearGradient(0, 0, 0, nH);
-  grad.addColorStop(0, '#091020');
-  grad.addColorStop(0.46, '#0f172a');
-  grad.addColorStop(0.8, '#1b1624');
-  grad.addColorStop(1, '#121d1b');
-  nCtx.fillStyle = grad;
-  nCtx.fillRect(0, 0, nW, nH);
+  nCtx.clearRect(0, 0, nW, nH);
 
-  // Subtle horizon atmospheric haze
-  const mist = nCtx.createLinearGradient(0, nH * 0.54, 0, nH * 0.88);
-  mist.addColorStop(0, 'rgba(62, 107, 83, 0)');
-  mist.addColorStop(0.6, 'rgba(62, 82, 98, 0.14)');
-  mist.addColorStop(1, 'rgba(20, 32, 28, 0.36)');
-  nCtx.fillStyle = mist;
-  nCtx.fillRect(0, nH * 0.54, nW, nH * 0.34);
+  // Breathing moon corona aligned precisely over photographic moon disc
+  const moon = getScreenMoonPos();
+  drawBreathingMoonCorona(nCtx, moon.x, moon.y, moon.r, time);
 
-  // Painterly textured moon
-  const moonX = nW * 0.78;
-  const moonY = nH * 0.19;
-  const moonR = Math.min(46, nW * 0.098);
-  drawPainterlyMoon(nCtx, moonSprite, moonX, moonY, moonR);
-
-  // Multi-tint stars
-  for (const s of stars) {
-    const a = 0.28 + 0.62 * Math.abs(Math.sin(time * 0.001 * s.speed + s.phase));
-    nCtx.fillStyle = `rgba(${s.tint},${a.toFixed(3)})`;
-    nCtx.beginPath();
-    nCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    nCtx.fill();
-  }
-
-  // Gentle shooting stars (dt-scaled probability)
-  const shootProb = (isFinaleMode ? 0.65 : 0.28) * dt;
+  // Delicate silver-blue shooting stars (dt-scaled probability)
+  const shootProb = (isFinaleMode ? 0.58 : 0.24) * dt;
   if (Math.random() < shootProb) {
     shootingStars.push({
-      x: Math.random() * nW * 0.76 + nW * 0.14,
-      y: Math.random() * nH * 0.26,
+      x: Math.random() * nW * 0.78 + nW * 0.12,
+      y: Math.random() * nH * 0.24,
       vx: -(360 + Math.random() * 220),
-      vy: 150 + Math.random() * 110,
+      vy: 145 + Math.random() * 105,
       life: 1
     });
   }
@@ -640,8 +671,8 @@ function renderNightScene(time, dt) {
     st.life -= 1.25 * dt;
     if (st.life <= 0) { shootingStars.splice(i, 1); continue; }
     const sg = nCtx.createLinearGradient(st.x, st.y, st.x - st.vx * 0.14, st.y - st.vy * 0.14);
-    sg.addColorStop(0, `rgba(251,246,238,${st.life})`);
-    sg.addColorStop(1, 'rgba(251,246,238,0)');
+    sg.addColorStop(0, `rgba(220, 238, 255, ${st.life})`);
+    sg.addColorStop(1, 'rgba(110, 198, 255, 0)');
     nCtx.strokeStyle = sg;
     nCtx.lineWidth = 1.6;
     nCtx.beginPath();
@@ -650,15 +681,15 @@ function renderNightScene(time, dt) {
     nCtx.stroke();
   }
 
-  // Restrained warm fireworks in Stage 5
-  if (isFinaleMode && Math.random() < 0.7 * dt) {
-    spawnFireworkBurst(nW * (0.18 + Math.random() * 0.64), nH * (0.14 + Math.random() * 0.3));
+  // Restrained midnight fireworks in Stage 5
+  if (isFinaleMode && Math.random() < 0.62 * dt) {
+    spawnFireworkBurst(nW * (0.16 + Math.random() * 0.68), nH * (0.14 + Math.random() * 0.28));
   }
   for (let i = fireworks.length - 1; i >= 0; i--) {
     const fw = fireworks[i];
     fw.x += fw.vx * dt;
     fw.y += fw.vy * dt;
-    fw.vy += 88 * dt;
+    fw.vy += 86 * dt;
     fw.vx *= Math.pow(0.45, dt);
     fw.life -= 0.78 * dt;
     if (fw.life <= 0) { fireworks.splice(i, 1); continue; }
@@ -671,54 +702,34 @@ function renderNightScene(time, dt) {
     nCtx.restore();
   }
 
-  // Warm rice-paper wish lanterns
+  // Drifting nocturnal mist ribbons above the tulip horizon
+  drawNocturnalMist(nCtx, nW, nH, time);
+
+  // Warm golden reflection cast down onto royal-blue tulips from rising wish lanterns
+  drawLanternTulipReflection(nCtx, skyLanterns, nW, nH);
+
+  // Golden #F2C97D rice-paper wish lanterns
   const lanternFont = getCanvasFontFamily();
   for (let i = skyLanterns.length - 1; i >= 0; i--) {
     const l = skyLanterns[i];
-    l.x += (l.vx + Math.sin(time * 0.0018 + l.wobble) * 18) * dt;
+    l.x += (l.vx + Math.sin(time * 0.0018 + l.wobble) * 16) * dt;
     l.y += l.vy * dt;
     if (l.y < -80) { skyLanterns.splice(i, 1); continue; }
     drawSkyLantern(nCtx, l, lanternFont);
   }
 
-  // Rolling dark sage hillside
-  nCtx.fillStyle = '#0d1919';
-  nCtx.beginPath();
-  nCtx.moveTo(0, nH);
-  nCtx.lineTo(0, nH * 0.82);
-  nCtx.quadraticCurveTo(nW * 0.5, nH * 0.74, nW, nH * 0.83);
-  nCtx.lineTo(nW, nH);
-  nCtx.fill();
+  // 3 depth layers of bokeh circles, cyan/silver starlight motes & golden fireflies
+  updateAndDrawBokeh(nCtx, bokehParticles, nW, nH, time, dt);
 
-  // Botanical multi-petal tulips
-  for (const t of tulips) {
-    const sway = Math.sin(time * 0.0012 + t.swayPhase) * t.swayAmp;
-    drawPainterlyTulip(nCtx, t.x, t.baseY, t.height, t.scale, t.palette, sway, t.shade);
-  }
-
-  // Fireflies
-  for (const f of fireflies) {
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    if (f.x < 0) f.x = nW;
-    if (f.x > nW) f.x = 0;
-    if (f.y < nH * 0.42 || f.y > nH * 0.95) f.vy *= -1;
-    const g = 0.25 + 0.6 * Math.abs(Math.sin(time * 0.0026 + f.phase));
-    nCtx.fillStyle = `rgba(244, 210, 128, ${g.toFixed(3)})`;
-    nCtx.beginPath();
-    nCtx.arc(f.x, f.y, 1.9, 0, Math.PI * 2);
-    nCtx.fill();
-  }
-
-  // Translucent silk butterflies
+  // Translucent glass-silk butterflies reflecting blue moonlight
   for (const b of ambientButterflies) {
     b.x += b.vx * dt;
     b.y += (b.vy + Math.sin(time * 0.0026 + b.wingPhase) * 18) * dt;
     b.wingPhase += 7.5 * dt;
     if (b.x < -30) b.x = nW + 30;
     if (b.x > nW + 30) b.x = -30;
-    if (b.y < 60 || b.y > nH * 0.82) b.vy *= -1;
-    drawPainterlyButterfly(nCtx, b.x, b.y, b.size, b.wingPhase, b.color, 0.82, Math.atan2(b.vy, b.vx) * 0.16);
+    if (b.y < 60 || b.y > nH * 0.8) b.vy *= -1;
+    drawPainterlyButterfly(nCtx, b.x, b.y, b.size, b.wingPhase, b.color, 0.86, Math.atan2(b.vy, b.vx) * 0.16);
   }
 }
 
@@ -776,7 +787,7 @@ function tryPopBalloon(px, py) {
           h: 3.5 + Math.random() * 3.5,
           rot: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 9,
-          color: k % 2 === 0 ? b.pal.main : '#d4a359',
+          color: k % 2 === 0 ? b.pal.main : '#f2c97d',
           life: 1
         });
       }
@@ -792,7 +803,7 @@ function tryPopBalloon(px, py) {
 }
 
 function spawnFxButterfly(x, y, burst = false) {
-  const colors = ['#d4a359', '#c96a7b', '#ad829d', '#b8cbd9', '#dda594'];
+  const colors = ['#6ec6ff', '#dceeff', '#9ec5f2', '#f2c97d', '#eef6ff'];
   const speed = burst ? 110 + Math.random() * 170 : 48 + Math.random() * 88;
   const angle = Math.random() * Math.PI * 2;
   fxButterflies.push({
@@ -815,7 +826,7 @@ function spawnFloatingHearts(x, y, count = 6) {
       vx: (Math.random() - 0.5) * 56,
       vy: -(58 + Math.random() * 68),
       size: 6 + Math.random() * 5,
-      color: i % 2 === 0 ? '#c96a7b' : '#d4a359',
+      color: i % 2 === 0 ? '#6ec6ff' : '#f2c97d',
       life: 1
     });
   }
@@ -841,7 +852,7 @@ function spawnStardust(x, y) {
     vx: (Math.random() - 0.5) * 42,
     vy: -(18 + Math.random() * 44),
     r: Math.random() * 2 + 0.9,
-    color: Math.random() > 0.5 ? '#eed6a4' : '#e8c0c7',
+    color: Math.random() > 0.35 ? '#dceeff' : '#f2c97d',
     life: 1
   });
 }
@@ -853,7 +864,7 @@ function launchButterflyBurst(count = 24, cx = window.innerWidth / 2, cy = windo
 }
 
 function launchConfetti(count = 64) {
-  const colors = ['#d4a359', '#c96a7b', '#ead0d5', '#ad829d', '#7da38c'];
+  const colors = ['#f2c97d', '#6ec6ff', '#dceeff', '#2b6e63', '#eef6ff'];
   for (let i = 0; i < count; i++) {
     confetti.push({
       x: fW * 0.5 + (Math.random() - 0.5) * 160,
@@ -908,8 +919,9 @@ function renderFxScene(time, dt) {
       lastSpawnTime = time;
     }
     const halo = fCtx.createRadialGradient(pointerX, pointerY, 3, pointerX, pointerY, 40);
-    halo.addColorStop(0, 'rgba(244, 224, 174, 0.34)');
-    halo.addColorStop(1, 'rgba(201, 106, 123, 0)');
+    halo.addColorStop(0, 'rgba(220, 238, 255, 0.34)');
+    halo.addColorStop(0.55, 'rgba(110, 198, 255, 0.14)');
+    halo.addColorStop(1, 'rgba(110, 198, 255, 0)');
     fCtx.fillStyle = halo;
     fCtx.beginPath();
     fCtx.arc(pointerX, pointerY, 40, 0, Math.PI * 2);
@@ -1063,16 +1075,19 @@ function setKittenSprite(poseKey) {
 }
 
 const ANIM_CLASSES = ['kitten-idle', 'kitten-walking', 'kitten-hop', 'kitten-eat', 'kitten-wind-fly', 'kitten-jump-high', 'kitten-pout', 'kitten-surprised-pop'];
+let kAnimTimer = null;
 
 function setKittenEmotion(poseKey, durationMs = 2600, animClass = '') {
   kEmotionPose = poseKey;
   kEmotionUntil = performance.now() + durationMs;
+  if (kAnimTimer) { clearTimeout(kAnimTimer); kAnimTimer = null; }
   setKittenSprite(poseKey);
   if (animClass) {
     kittenImg.classList.remove(...ANIM_CLASSES);
     void kittenImg.offsetWidth;
     kittenImg.classList.add(animClass);
-    setTimeout(() => {
+    kAnimTimer = setTimeout(() => {
+      kAnimTimer = null;
       kittenImg.classList.remove(animClass);
       if (performance.now() >= kEmotionUntil) {
         kEmotionPose = null;
@@ -1085,10 +1100,18 @@ function setKittenEmotion(poseKey, durationMs = 2600, animClass = '') {
 
 function updateSpeechClamp() {
   if (kittenSpeech.classList.contains('hidden') || cachedSpeechWidth <= 0) return;
-  const beside = (currentStage === 3 || currentStage === 4) && kY > window.innerHeight - 170;
+  const pad = 10;
+  const vw = window.innerWidth;
+  const rightSpace = vw - (kX + kActorW + 10) - pad;
+  const leftSpace = kX - 10 - pad;
+  const fitsBesideRight = rightSpace >= Math.min(cachedSpeechWidth, 168);
+  const fitsBesideLeft = leftSpace >= Math.min(cachedSpeechWidth, 168);
+  const wantsBeside = (currentStage === 3 || currentStage === 4) && kY > window.innerHeight - 170;
+  const beside = wantsBeside && (fitsBesideRight || fitsBesideLeft);
+
   kittenSpeech.classList.toggle('speech-beside', beside);
   if (beside) {
-    const placeRight = (kX + kActorW / 2) < window.innerWidth / 2;
+    const placeRight = fitsBesideRight && (!fitsBesideLeft || rightSpace >= leftSpace);
     kittenSpeech.classList.toggle('beside-left', !placeRight);
     kittenSpeech.style.transform = 'none';
     return;
@@ -1096,10 +1119,9 @@ function updateSpeechClamp() {
   kittenSpeech.classList.remove('beside-left');
   const centerX = kX + kActorW / 2;
   const half = cachedSpeechWidth / 2;
-  const pad = 10;
   let shift = 0;
   if (centerX - half < pad) shift = pad - (centerX - half);
-  else if (centerX + half > window.innerWidth - pad) shift = (window.innerWidth - pad) - (centerX + half);
+  else if (centerX + half > vw - pad) shift = (vw - pad) - (centerX + half);
   kittenSpeech.style.transform = `translate3d(calc(-50% + ${Math.round(shift)}px), 0, 0)`;
 }
 
@@ -1146,8 +1168,15 @@ function pickRoamTarget() {
       return;
     }
   }
-  kTargetX = margin;
-  kTargetY = maxY;
+  const fallbacks = [
+    { x: maxX, y: maxY },
+    { x: margin, y: maxY },
+    { x: margin, y: Math.max(72, window.innerHeight * 0.72) },
+    { x: maxX, y: Math.max(72, window.innerHeight * 0.72) }
+  ];
+  const safeFallback = fallbacks.find((p) => !overlapsSafeZone(p.x, p.y)) || fallbacks[0];
+  kTargetX = safeFallback.x;
+  kTargetY = safeFallback.y;
 }
 
 function updateKittenMotion(now, dt) {
@@ -1231,10 +1260,12 @@ function refreshActiveSpeechLang() {
 }
 
 function animateKitten(cls) {
+  if (kAnimTimer) { clearTimeout(kAnimTimer); kAnimTimer = null; }
   kittenImg.classList.remove(...ANIM_CLASSES);
   void kittenImg.offsetWidth;
   kittenImg.classList.add(cls);
-  setTimeout(() => {
+  kAnimTimer = setTimeout(() => {
+    kAnimTimer = null;
     kittenImg.classList.remove(cls);
     if (!kEmotionPose) kittenImg.classList.add('kitten-idle');
   }, 820);
@@ -1285,6 +1316,7 @@ function feedKittenCake(sourceBtn) {
 
   setTimeout(() => {
     cakeEl.remove();
+    if (currentStage === 1) return;
     audio.playCatEatSound();
     setKittenEmotion('eat', 3400, 'kitten-eat');
     spawnFloatingHearts(kX + kActorW / 2, kY + 8, 9);
@@ -1330,6 +1362,13 @@ kittenActor.addEventListener('pointerup', () => {
   } else {
     triggerKittenChat();
   }
+});
+
+kittenActor.addEventListener('pointercancel', () => {
+  if (!kDragging) return;
+  kDragging = false;
+  kittenActor.classList.remove('dragging');
+  if (!kEmotionPose) setKittenSprite('idle');
 });
 
 document.getElementById('companion-butterfly-btn').addEventListener('click', (e) => {
@@ -1382,23 +1421,33 @@ function hideLayer(id) {
 }
 
 const roomBgLayer = document.getElementById('room-bg-layer');
+let candleDimTimer = null, candleRevealTimer = null, envelopeDelayTimer = null, jarSwapTimer = null, hintOpenTimer = null;
 
 function goToStage(stageNum) {
   const clamped = Math.max(1, Math.min(5, Number(stageNum) || 1));
   stopMicListening();
   if (speechDelayTimer) { clearTimeout(speechDelayTimer); speechDelayTimer = null; }
   if (speechHideTimer) { clearTimeout(speechHideTimer); speechHideTimer = null; }
+  if (candleDimTimer) { clearTimeout(candleDimTimer); candleDimTimer = null; }
+  if (candleRevealTimer) { clearTimeout(candleRevealTimer); candleRevealTimer = null; }
+  if (envelopeDelayTimer) { clearTimeout(envelopeDelayTimer); envelopeDelayTimer = null; }
   kittenSpeech.classList.add('hidden');
   activeSpeechRef = null;
 
   if (clamped !== 3 && clamped !== 4) {
     balloons.length = 0; // Prevent balloon leaks across scenes
   }
+  if (clamped !== 5) {
+    skyLanterns.length = 0; // Prevent Stage 5 wish lanterns leaking to Stage 2/3/4
+    fireworks.length = 0;
+  }
   currentStage = clamped;
   isFinaleMode = (clamped === 5);
 
+  fieldBgLayer.classList.toggle('is-hidden', clamped === 3 || clamped === 4);
   roomBgLayer.classList.toggle('is-visible', clamped === 3 || clamped === 4);
   roomBgLayer.classList.toggle('candles-out', clamped === 3 && candlesBlown);
+  document.body.classList.toggle('stage3-candles-lit', clamped === 3 && !candlesBlown);
 
   ['stage1-welcome', 'stage2-intro', 'stage3-room', 'stage4-table', 'stage5-finale'].forEach(hideLayer);
   const topBar = document.getElementById('top-nav-bar');
@@ -1540,6 +1589,7 @@ function applyBecauseLine() {
 function applyLanguage(lang) {
   currentLang = normalizeLang(lang);
   const t = I18N[currentLang];
+  const a = t.a11y;
   document.documentElement.lang = currentLang;
   document.documentElement.dir = t.dir;
   document.body.setAttribute('data-lang', currentLang);
@@ -1588,6 +1638,36 @@ function applyLanguage(lang) {
   document.getElementById('play-butterflies-text').textContent = t.playButterflies;
   document.getElementById('save-keepsake-text').textContent = t.saveKeepsake;
 
+  if (a) {
+    document.getElementById('stage-dots-nav').setAttribute('aria-label', a.navStagesAria);
+    document.querySelectorAll('.stage-dot').forEach((d, idx) => {
+      if (a.stageDotLabels[idx]) d.setAttribute('aria-label', a.stageDotLabels[idx]);
+    });
+    document.getElementById('quick-lang-btn').setAttribute('aria-label', a.langSwitchAria);
+    document.getElementById('music-play-btn').setAttribute('aria-label', a.playPauseAria);
+    document.getElementById('music-drawer-toggle').setAttribute('aria-label', a.playlistAria);
+    document.getElementById('music-close-btn').setAttribute('aria-label', a.closeAria);
+    document.getElementById('close-wish-sheet-btn').setAttribute('aria-label', a.closeAria);
+    document.getElementById('hint-heading').textContent = a.hintHeading;
+    document.getElementById('stage1-welcome').setAttribute('aria-label', a.stage1Aria);
+    document.getElementById('stage2-intro').setAttribute('aria-label', a.stage2Aria);
+    document.getElementById('stage3-room').setAttribute('aria-label', a.stage3Aria);
+    document.getElementById('stage4-table').setAttribute('aria-label', a.stage4Aria);
+    document.getElementById('stage5-finale').setAttribute('aria-label', a.stage5Aria);
+    const welcomeKitten = document.querySelector('.welcome-kitten');
+    if (welcomeKitten) welcomeKitten.setAttribute('alt', a.kittenAlt);
+    document.getElementById('kitten-img').setAttribute('alt', a.kittenAlt);
+    document.getElementById('birthday-cake-hit').setAttribute('aria-label', a.cakeHitAria);
+    document.getElementById('luxury-cake-img').setAttribute('alt', a.cakeImgAlt);
+    document.getElementById('draggable-knife').setAttribute('aria-label', a.knifeAria);
+    document.querySelector('.table-tabs').setAttribute('aria-label', a.tableTabsAria);
+    document.querySelectorAll('.secret-tulip-btn').forEach((btn, idx) => {
+      if (a.tulipAria[idx]) btn.setAttribute('aria-label', a.tulipAria[idx]);
+    });
+    document.getElementById('wish-input').setAttribute('aria-label', a.wishInputAria);
+    document.getElementById('companion-butterfly-btn').setAttribute('aria-label', a.butterflyAria);
+  }
+
   updateMusicUI();
   refreshActiveSpeechLang();
   requestAnimationFrame(computeSafeZones);
@@ -1629,13 +1709,19 @@ document.querySelectorAll('[data-select-lang]').forEach((btn) => {
     launchButterflyBurst(28);
     hideLayer('stage1-welcome');
     preloadKittenPoses();
-    setTimeout(() => { hintDialog.showModal(); }, 340);
+    if (hintOpenTimer) clearTimeout(hintOpenTimer);
+    hintOpenTimer = setTimeout(() => {
+      hintOpenTimer = null;
+      if (currentStage === 1 && !hintDialog.open) hintDialog.showModal();
+    }, 340);
   });
+});
+hintDialog.addEventListener('close', () => {
+  if (currentStage === 1) goToStage(2);
 });
 document.getElementById('hint-ok-btn').addEventListener('click', () => {
   audio.playSoftChime();
   hintDialog.close();
-  goToStage(2);
 });
 document.getElementById('enter-room-btn').addEventListener('click', () => {
   launchButterflyBurst(26);
@@ -1646,7 +1732,7 @@ document.getElementById('enter-room-btn').addEventListener('click', () => {
 /* =========================================================
    8. STAGE 3: MIC BLOWING, DYNAMIC CANDLELIGHT & SLICING
    ========================================================= */
-let micStream = null, micRaf = null, blowAccum = 0;
+let micStream = null, micSrc = null, micAnalyser = null, micRaf = null, micLastTime = 0, micRequesting = false, blowAccum = 0;
 
 const stage3Room = document.getElementById('stage3-room');
 const micMeterWrap = document.getElementById('mic-meter-wrap');
@@ -1660,8 +1746,12 @@ const slicedPlateBadge = document.getElementById('sliced-plate-badge');
 const relightBtn = document.getElementById('relight-btn');
 
 function stopMicListening() {
+  micRequesting = false;
   if (micRaf) { cancelAnimationFrame(micRaf); micRaf = null; }
+  if (micSrc) { try { micSrc.disconnect(); } catch {} micSrc = null; }
+  if (micAnalyser) { try { micAnalyser.disconnect(); } catch {} micAnalyser = null; }
   if (micStream) { micStream.getTracks().forEach((tr) => tr.stop()); micStream = null; }
+  micLastTime = 0;
   micMeterWrap.classList.add('hidden');
   micMeterFill.style.width = '0%';
   blowAccum = 0;
@@ -1670,6 +1760,10 @@ function stopMicListening() {
     document.querySelectorAll('.candle-flame').forEach((fl) => { fl.style.transform = ''; });
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopMicListening();
+});
 
 function extinguishCandles() {
   if (candlesBlown) return;
@@ -1680,14 +1774,21 @@ function extinguishCandles() {
   void windSwoosh.offsetWidth;
   windSwoosh.classList.add('active');
 
-  setTimeout(() => {
+  if (candleDimTimer) clearTimeout(candleDimTimer);
+  if (candleRevealTimer) clearTimeout(candleRevealTimer);
+
+  candleDimTimer = setTimeout(() => {
+    candleDimTimer = null;
+    if (!candlesBlown) return;
     stage3Room.classList.add('candles-out'); // Real ambient room dimming!
     roomBgLayer.classList.add('candles-out');
+    document.body.classList.remove('stage3-candles-lit');
     document.querySelectorAll('.candle-flame').forEach((fl) => {
       fl.style.opacity = '0';
       fl.style.transform = 'scale(0.1)';
     });
     document.querySelectorAll('.candle-smoke').forEach((sm) => sm.classList.add('smoke-rise'));
+    if (currentStage !== 3) return;
     launchConfetti(84);
     launchButterflyBurst(20);
     spawnBalloonBurst(4);
@@ -1696,7 +1797,9 @@ function extinguishCandles() {
     showExpressiveSpeech('windBlow', 4200);
   }, 260);
 
-  setTimeout(() => {
+  candleRevealTimer = setTimeout(() => {
+    candleRevealTimer = null;
+    if (!candlesBlown) return;
     candleControls.classList.add('hidden');
     knifeInstr.classList.remove('hidden');
     knifeEl.classList.remove('hidden');
@@ -1708,9 +1811,12 @@ function extinguishCandles() {
 function resetCandlesAndCake() {
   candlesBlown = false;
   cakeSliced = false;
+  if (candleDimTimer) { clearTimeout(candleDimTimer); candleDimTimer = null; }
+  if (candleRevealTimer) { clearTimeout(candleRevealTimer); candleRevealTimer = null; }
   stopMicListening();
   stage3Room.classList.remove('candles-out');
   roomBgLayer.classList.remove('candles-out');
+  document.body.classList.toggle('stage3-candles-lit', currentStage === 3);
   document.querySelectorAll('.candle-flame').forEach((fl) => { fl.style.opacity = '1'; fl.style.transform = ''; });
   document.querySelectorAll('.candle-smoke').forEach((sm) => sm.classList.remove('smoke-rise'));
   slicedPlateBadge.classList.add('hidden');
@@ -1731,25 +1837,37 @@ relightBtn.addEventListener('click', () => { audio.playSoftChime(); resetCandles
 
 document.getElementById('mic-blow-btn').addEventListener('click', async () => {
   if (candlesBlown) return;
+  if (micStream || micRequesting) { stopMicListening(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showToast(I18N[currentLang].toastMicDenied);
     return;
   }
+  micRequesting = true;
   try {
     const ctx = audio.ensureContext();
-    if (!ctx) { showToast(I18N[currentLang].toastMicDenied); return; }
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const src = ctx.createMediaStreamSource(micStream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    src.connect(analyser);
-    const dataArr = new Uint8Array(analyser.frequencyBinCount);
+    if (!ctx) { micRequesting = false; showToast(I18N[currentLang].toastMicDenied); return; }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!micRequesting || candlesBlown || currentStage !== 3) {
+      stream.getTracks().forEach((tr) => tr.stop());
+      micRequesting = false;
+      return;
+    }
+    micStream = stream;
+    micRequesting = false;
+    micSrc = ctx.createMediaStreamSource(micStream);
+    micAnalyser = ctx.createAnalyser();
+    micAnalyser.fftSize = 256;
+    micSrc.connect(micAnalyser);
+    const dataArr = new Uint8Array(micAnalyser.frequencyBinCount);
     micMeterWrap.classList.remove('hidden');
     blowAccum = 0;
+    micLastTime = performance.now();
 
-    const detectWind = () => {
-      if (!micStream || candlesBlown) return;
-      analyser.getByteFrequencyData(dataArr);
+    const detectWind = (now) => {
+      if (!micStream || !micAnalyser || candlesBlown) return;
+      const dt = Math.min(Math.max((now - micLastTime) / 1000, 0), 0.05);
+      micLastTime = now;
+      micAnalyser.getByteFrequencyData(dataArr);
       let sum = 0;
       for (let i = 0; i < 36; i++) sum += dataArr[i];
       const avg = sum / 36;
@@ -1760,15 +1878,16 @@ document.getElementById('mic-blow-btn').addEventListener('click', async () => {
         fl.style.transform = `skewX(${skew}deg) scaleY(${scaleY})`;
       });
       if (avg > 42) {
-        blowAccum += 1;
-        if (blowAccum > 14) { extinguishCandles(); return; }
+        blowAccum += dt;
+        if (blowAccum >= 0.24) { extinguishCandles(); return; }
       } else {
-        blowAccum = Math.max(0, blowAccum - 0.5);
+        blowAccum = Math.max(0, blowAccum - dt * 0.5);
       }
       micRaf = requestAnimationFrame(detectWind);
     };
-    detectWind();
+    micRaf = requestAnimationFrame(detectWind);
   } catch {
+    micRequesting = false;
     showToast(I18N[currentLang].toastMicDenied);
   }
 });
@@ -1814,6 +1933,7 @@ knifeEl.addEventListener('pointermove', (e) => {
   }
 });
 knifeEl.addEventListener('pointerup', () => { isDraggingKnife = false; });
+knifeEl.addEventListener('pointercancel', () => { isDraggingKnife = false; });
 knifeEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); completeCakeSlice(); }
 });
@@ -1826,20 +1946,33 @@ document.getElementById('to-table-btn').addEventListener('click', () => { audio.
 /* =========================================================
    9. STAGE 4: TABLE — LETTER, JOY JAR & 5 SECRET TULIPS
    ========================================================= */
+const panelLetter = document.getElementById('panel-letter');
+const panelGift = document.getElementById('panel-gift');
 const envelopeWrap = document.getElementById('envelope-wrap');
 const cardModal = document.getElementById('birthday-card-modal');
 const jarPanel = document.getElementById('jar-panel');
 const giftBoxWrap = document.getElementById('gift-box-wrap');
 const bouquetReveal = document.getElementById('bouquet-reveal');
+const TAB_ORDER = ['letter', 'jar', 'gift'];
 
 function setTableTab(tabName) {
-  [envelopeWrap, cardModal, jarPanel, giftBoxWrap, bouquetReveal].forEach((el) => el.classList.add('hidden'));
-  ['letter', 'jar', 'gift'].forEach((name) => {
-    document.getElementById(`tab-${name}`).setAttribute('aria-selected', String(name === tabName));
+  if (envelopeDelayTimer) { clearTimeout(envelopeDelayTimer); envelopeDelayTimer = null; }
+  [panelLetter, envelopeWrap, cardModal, jarPanel, panelGift, giftBoxWrap, bouquetReveal].forEach((el) => el.classList.add('hidden'));
+  TAB_ORDER.forEach((name) => {
+    const btn = document.getElementById(`tab-${name}`);
+    const sel = name === tabName;
+    btn.setAttribute('aria-selected', String(sel));
+    btn.setAttribute('tabindex', sel ? '0' : '-1');
   });
-  if (tabName === 'letter') envelopeWrap.classList.remove('hidden');
-  else if (tabName === 'jar') jarPanel.classList.remove('hidden');
-  else if (tabName === 'gift') (giftOpened ? bouquetReveal : giftBoxWrap).classList.remove('hidden');
+  if (tabName === 'letter') {
+    panelLetter.classList.remove('hidden');
+    envelopeWrap.classList.remove('hidden');
+  } else if (tabName === 'jar') {
+    jarPanel.classList.remove('hidden');
+  } else if (tabName === 'gift') {
+    panelGift.classList.remove('hidden');
+    (giftOpened ? bouquetReveal : giftBoxWrap).classList.remove('hidden');
+  }
   requestAnimationFrame(computeSafeZones);
 }
 
@@ -1847,12 +1980,33 @@ document.getElementById('tab-letter').addEventListener('click', () => { audio.pl
 document.getElementById('tab-jar').addEventListener('click', () => { audio.playSoftChime(); setTableTab('jar'); });
 document.getElementById('tab-gift').addEventListener('click', () => { audio.playSoftChime(); setTableTab('gift'); });
 
+document.querySelector('.table-tabs').addEventListener('keydown', (e) => {
+  const activeIdx = TAB_ORDER.findIndex((n) => document.getElementById(`tab-${n}`) === document.activeElement);
+  if (activeIdx === -1) return;
+  const isRtl = I18N[currentLang].dir === 'rtl';
+  let nextIdx = -1;
+  if (e.key === 'ArrowRight') nextIdx = (activeIdx + (isRtl ? -1 : 1) + TAB_ORDER.length) % TAB_ORDER.length;
+  else if (e.key === 'ArrowLeft') nextIdx = (activeIdx + (isRtl ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length;
+  else if (e.key === 'Home') nextIdx = 0;
+  else if (e.key === 'End') nextIdx = TAB_ORDER.length - 1;
+  if (nextIdx >= 0) {
+    e.preventDefault();
+    const nextName = TAB_ORDER[nextIdx];
+    audio.playSoftChime();
+    setTableTab(nextName);
+    document.getElementById(`tab-${nextName}`).focus();
+  }
+});
+
 envelopeWrap.addEventListener('click', () => {
   audio.playSoftChime();
   envelopeWrap.classList.add('hidden');
   cardModal.classList.remove('hidden');
   requestAnimationFrame(computeSafeZones);
-  setTimeout(() => {
+  if (envelopeDelayTimer) clearTimeout(envelopeDelayTimer);
+  envelopeDelayTimer = setTimeout(() => {
+    envelopeDelayTimer = null;
+    if (currentStage !== 4 || cardModal.classList.contains('hidden')) return;
     audio.playCatJealousPout();
     setKittenEmotion('jealous', 3800, 'kitten-pout');
     showExpressiveSpeech('jealousLetter', 4200);
@@ -1865,13 +2019,16 @@ document.getElementById('close-card-btn').addEventListener('click', () => {
 });
 
 document.getElementById('jar-tap-btn').addEventListener('click', () => {
-  audio.playButterflyChime();
+  audio.playGlassChime();
   const notes = I18N[currentLang].jarNotes;
   jarNoteIdx = (jarNoteIdx + 1) % notes.length;
   const txt = document.getElementById('jar-note-text');
   txt.style.opacity = '0';
-  setTimeout(() => {
-    txt.textContent = notes[jarNoteIdx];
+  if (jarSwapTimer) clearTimeout(jarSwapTimer);
+  jarSwapTimer = setTimeout(() => {
+    jarSwapTimer = null;
+    const freshNotes = I18N[currentLang].jarNotes;
+    txt.textContent = freshNotes[jarNoteIdx % freshNotes.length];
     txt.style.opacity = '1';
   }, 130);
   launchButterflyBurst(8, window.innerWidth / 2, window.innerHeight * 0.44);
@@ -1890,6 +2047,7 @@ function openGiftBox() {
   audio.playSoftChime();
   launchButterflyBurst(24);
   launchConfetti(48);
+  panelGift.classList.remove('hidden');
   giftBoxWrap.classList.add('hidden');
   bouquetReveal.classList.remove('hidden');
   document.querySelectorAll('.secret-tulip-btn')[0].classList.add('bloomed');
@@ -1931,15 +2089,21 @@ document.getElementById('to-finale-btn').addEventListener('click', () => {
 });
 
 /* =========================================================
-   10. STAGE 5: LANTERNS & PAINTERLY KEEPSAKE CARD (1080×1440)
+   10. STAGE 5: LANTERNS & PHOTOREALISTIC KEEPSAKE CARD (1080×1440)
    - Locked idle high-res kitten pose
-   - Painterly moon + botanical tulips + multi-tint stars
+   - Photographic moon + blue tulips + golden wish lantern
    - Unified digits, ZERO Arabic italic, RTL-safe wrapCanvasText
    ========================================================= */
 const wishSheet = document.getElementById('wish-sheet');
 document.getElementById('open-wish-sheet-btn').addEventListener('click', () => {
   audio.playSoftChime();
   wishSheet.classList.toggle('hidden');
+  if (!wishSheet.classList.contains('hidden')) {
+    document.getElementById('wish-input').focus();
+    if (kY > window.innerHeight - 250) {
+      kTargetY = Math.max(96, window.innerHeight - 265);
+    }
+  }
   requestAnimationFrame(computeSafeZones);
 });
 document.getElementById('close-wish-sheet-btn').addEventListener('click', () => {
@@ -1947,11 +2111,18 @@ document.getElementById('close-wish-sheet-btn').addEventListener('click', () => 
   requestAnimationFrame(computeSafeZones);
 });
 
+document.getElementById('wish-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    document.getElementById('launch-lantern-btn').click();
+  }
+});
+
 document.getElementById('launch-lantern-btn').addEventListener('click', () => {
   const inp = document.getElementById('wish-input');
   const wish = inp.value.trim();
   if (wish) lastSavedWish = wish;
-  audio.playButterflyChime();
+  audio.playGlassChime();
   spawnSkyLantern(wish || I18N[currentLang].dateSeal);
   spawnFireworkBurst(nW * (0.24 + Math.random() * 0.52), nH * (0.16 + Math.random() * 0.24));
   inp.value = '';
@@ -1971,114 +2142,23 @@ idleKittenImg.src = KITTEN_POSES.idle;
 
 function renderKeepsakeDataUrl() {
   const t = I18N[currentLang];
-  const W = 1080, H = 1440;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d');
-
-  // Night sky gradient matching Storybook Keepsake palette
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#091020');
-  g.addColorStop(0.5, '#0f172a');
-  g.addColorStop(0.84, '#1b1624');
-  g.addColorStop(1, '#121d1b');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle multi-tint stars (deterministic)
-  for (let i = 0; i < 120; i++) {
-    const sx = ((i * 197 + 41) % (W - 80)) + 40;
-    const sy = ((i * 313 + 73) % 900) + 40;
-    const sr = 1.0 + (i % 4) * 0.55;
-    const sa = 0.25 + ((i * 17) % 60) / 100;
-    ctx.fillStyle = i % 5 === 0 ? `rgba(212,163,89,${sa})` : `rgba(251,246,238,${sa})`;
-    ctx.beginPath();
-    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Painterly textured moon
-  drawPainterlyMoon(ctx, moonSprite, 845, 238, 76);
-
-  // Double hairline gold keepsake frame
-  ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(46, 46, W - 92, H - 92);
-  ctx.strokeStyle = 'rgba(251, 246, 238, 0.16)';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(60, 60, W - 120, H - 120);
-
-  // Unified date seal (never mixed 1/1 + ١/١)
-  const displayFont = currentLang === 'en' ? '"Cormorant Garamond", Georgia, serif' : (currentLang === 'ckb' ? 'Vazirmatn, Amiri, serif' : 'Amiri, serif');
-  const bodyFont = getCanvasFontFamily();
-
-  ctx.textAlign = 'center';
-  ctx.direction = t.dir;
-  ctx.fillStyle = '#d4a359';
-  ctx.font = `600 40px ${bodyFont}`;
-  const sealStr = currentLang === 'en' ? '1 / 1' : '١ / ١';
-  ctx.fillText(sealStr, W / 2, 184);
-
-  // Name
-  ctx.fillStyle = '#fbf6ee';
-  ctx.font = `700 124px ${displayFont}`;
-  ctx.fillText(t.name, W / 2, 348);
-
-  // Subtitle wrapped cleanly
-  ctx.fillStyle = '#e8c0c7';
-  ctx.font = `400 32px ${bodyFont}`;
-  wrapCanvasText(ctx, t.roomBanner, W / 2, 430, 820, 48, 2);
-
-  // Locked IDLE high-res kitten pose with soft ground shadow
-  ctx.save();
-  const shadowGrad = ctx.createRadialGradient(W / 2, 858, 16, W / 2, 858, 155);
-  shadowGrad.addColorStop(0, 'rgba(7, 9, 20, 0.54)');
-  shadowGrad.addColorStop(1, 'rgba(7, 9, 20, 0)');
-  ctx.fillStyle = shadowGrad;
-  ctx.beginPath();
-  ctx.ellipse(W / 2, 858, 155, 24, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  if (idleKittenImg.complete && idleKittenImg.naturalWidth > 0) {
-    const kw = 368;
-    const kh = kw * (idleKittenImg.naturalHeight / idleKittenImg.naturalWidth);
-    ctx.drawImage(idleKittenImg, W / 2 - kw / 2, 512, kw, kh);
-  }
-
-  // Wrapped wish text — NO italic on Arabic/Kurdish!
-  const wishStr = `«${lastSavedWish || t.defaultWish}»`;
-  const wishFinal = currentLang === 'en' ? `"${lastSavedWish || t.defaultWish}"` : wishStr;
-  ctx.fillStyle = '#fbf6ee';
-  ctx.font = currentLang === 'en'
-    ? `500 40px ${displayFont}`
-    : `400 38px ${displayFont}`;
-  wrapCanvasText(ctx, wishFinal, W / 2, 995, 820, 58, 3);
-
-  // Rolling hillside + 18 botanical multi-petal tulips (no ctx.arc lollipops!)
-  ctx.fillStyle = '#0d1919';
-  ctx.beginPath();
-  ctx.moveTo(46, H - 46);
-  ctx.lineTo(46, 1275);
-  ctx.quadraticCurveTo(W / 2, 1220, W - 46, 1280);
-  ctx.lineTo(W - 46, H - 46);
-  ctx.closePath();
-  ctx.fill();
-
-  for (let i = 0; i < 18; i++) {
-    const tx = 86 + i * 53;
-    const baseY = 1392 - (i % 3) * 14;
-    const h = 112 + (i % 4) * 26;
-    const pal = TULIP_PALETTES[i % TULIP_PALETTES.length];
-    const sway = Math.sin(i * 1.3) * 8;
-    drawPainterlyTulip(ctx, tx, baseY, h, 1.35 + (i % 3) * 0.22, pal, sway, 0);
-  }
-
-  // Delicate butterfly accent near top-left
-  drawPainterlyButterfly(ctx, 210, 260, 24, 1.1, '#d4a359', 0.86, -0.25);
-
-  return c.toDataURL('image/png');
+  const displayFont = currentLang === 'en'
+    ? '"Cormorant Garamond", Georgia, serif'
+    : (currentLang === 'ckb' ? 'Vazirmatn, Amiri, serif' : 'Amiri, serif');
+  return renderMidnightKeepsakeCard({
+    fieldBgImg,
+    moonPos: KEEPSAKE_MOON_POS,
+    moonCanvas: moonSprite,
+    idleKittenImg,
+    lang: currentLang,
+    dir: t.dir,
+    name: t.name,
+    roomBanner: t.roomBanner,
+    wishText: lastSavedWish || t.defaultWish,
+    dateSeal: currentLang === 'en' ? '1 / 1' : '١ / ١',
+    displayFont,
+    bodyFont: getCanvasFontFamily()
+  });
 }
 
 document.getElementById('save-keepsake-btn').addEventListener('click', () => {
@@ -2131,6 +2211,9 @@ window.__nabaDebug = {
     dir: document.documentElement.dir,
     stage: currentStage,
     balloons: balloons.length,
+    skyLanterns: skyLanterns.length,
+    fieldBgLoaded: Boolean(fieldBgImg && fieldBgImg.complete && fieldBgImg.naturalWidth > 0),
+    cakeLoaded: Boolean(document.getElementById('luxury-cake-img').complete && document.getElementById('luxury-cake-img').naturalWidth > 0),
     candlesBlown,
     cakeSliced,
     allTulipsShown,
@@ -2142,6 +2225,8 @@ window.__nabaDebug = {
     speechText: kittenSpeech.classList.contains('hidden') ? '' : kittenSpeech.textContent,
     safeZonesCount: safeZones.length
   }),
+  getMoonPos: getScreenMoonPos,
+  spawnSkyLantern,
   goToStage,
   applyLanguage,
   setTableTab,

@@ -13,7 +13,7 @@ export const TRACK_DEFS = [
   { id: 'english', src: 'audio/english_sweater_weather.mp3' }
 ];
 
-export function createAudioEngine(onStateChange = () => {}) {
+export function createAudioEngine(onStateChange = () => {}, initialTrackId = 'warm') {
   let audioCtx = null;
   let masterGain = null;
   let musicBus = null;
@@ -23,7 +23,7 @@ export function createAudioEngine(onStateChange = () => {}) {
   let isPlaying = false;
   let isMuted = false;
   let manualTrackLock = false;
-  let activeTrackId = 'warm';
+  let activeTrackId = TRACK_DEFS.some((t) => t.id === initialTrackId) ? initialTrackId : 'warm';
   let trackToken = 0;
   let resumeOnVisible = false;
 
@@ -145,13 +145,22 @@ export function createAudioEngine(onStateChange = () => {}) {
       musicBus.gain.cancelScheduledValues(now);
       musicBus.gain.setValueAtTime(musicBus.gain.value, now);
       musicBus.gain.linearRampToValueAtTime(target, now + 0.08);
-      musicBus.gain.linearRampToValueAtTime(0.82, now + 0.08 + holdSec + 0.25);
+      musicBus.gain.linearRampToValueAtTime(target, now + 0.08 + holdSec);
+      musicBus.gain.linearRampToValueAtTime(0.82, now + 0.08 + holdSec + 0.28);
     } catch {}
   }
 
   function switchTrack(trackId, isManual = false) {
     ensureContext();
     if (isManual) manualTrackLock = true;
+    const existing = trackNodes[trackId];
+    if (trackId === activeTrackId && isPlaying && existing && !existing.el.paused) {
+      existing.el.muted = isMuted;
+      rampTrackGain(existing, 0.85, 320, false);
+      onStateChange();
+      return;
+    }
+
     const myToken = ++trackToken;
     activeTrackId = trackId;
     isPlaying = true;
@@ -163,7 +172,7 @@ export function createAudioEngine(onStateChange = () => {}) {
     });
 
     const next = ensureTrack(trackId);
-    if (!next.el.muted) next.el.muted = isMuted;
+    next.el.muted = isMuted;
     const playPromise = next.el.play();
     const onStarted = () => {
       if (myToken !== trackToken || !isPlaying || activeTrackId !== trackId) {
@@ -262,8 +271,21 @@ export function createAudioEngine(onStateChange = () => {}) {
       const entry = trackNodes[activeTrackId];
       if (entry) {
         entry.el.muted = isMuted;
+        if (entry.fadeTimer) { clearTimeout(entry.fadeTimer); entry.fadeTimer = null; }
+        if (entry.wired && entry.gain && audioCtx) {
+          try {
+            entry.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+            entry.gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          } catch {}
+        }
         entry.el.play().then(() => {
           if (myToken !== trackToken || !isPlaying) { try { entry.el.pause(); } catch {} return; }
+          if (entry.wired && entry.gain && audioCtx) {
+            try {
+              entry.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+              entry.gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            } catch {}
+          }
           rampTrackGain(entry, 0.85, 420, false);
         }).catch(() => {});
       }
@@ -294,12 +316,12 @@ export function createAudioEngine(onStateChange = () => {}) {
     return sfxLoadPromise;
   }
 
-  function playBuffer(buf, vol = 0.5, pitchJitter = 0.05) {
+  function playBuffer(buf, vol = 0.5, pitchJitter = 0.05, baseRate = 1.0) {
     if (!audioCtx || !sfxBus || !buf || isMuted) return false;
     try {
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = 1 + (Math.random() * 2 - 1) * pitchJitter;
+      src.playbackRate.value = Math.max(0.25, baseRate + (Math.random() * 2 - 1) * pitchJitter);
       const g = audioCtx.createGain();
       g.gain.value = vol;
       src.connect(g);
@@ -430,6 +452,31 @@ export function createAudioEngine(onStateChange = () => {}) {
     });
   }
 
+  function playGlassChime() {
+    ensureContext();
+    if (isMuted || !audioCtx || !sfxBus) return;
+    try {
+      const now = audioCtx.currentTime;
+      const partials = [
+        { freq: 1046.5, peak: 0.032, attack: 0.012, dur: 0.92 },
+        { freq: 2637.02, peak: 0.011, attack: 0.01, dur: 0.56 }
+      ];
+      partials.forEach(({ freq, peak, attack, dur }) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(sfxBus);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      });
+    } catch {}
+  }
+
   function playBalloonPop() {
     ensureContext();
     if (isMuted || !audioCtx || !sfxBus) return;
@@ -450,7 +497,7 @@ export function createAudioEngine(onStateChange = () => {}) {
   function playCatSurprised() {
     ensureContext();
     if (isMuted || !audioCtx || !sfxBus) return;
-    if (playBuffer(sfxBuffers.meow, 0.42, 0.12)) return;
+    if (playBuffer(sfxBuffers.meow, 0.42, 0.06, 1.12)) return;
     playSoftChime();
   }
 
@@ -476,7 +523,7 @@ export function createAudioEngine(onStateChange = () => {}) {
   function playCatJealousPout() {
     ensureContext();
     if (isMuted || !audioCtx || !sfxBus) return;
-    if (playBuffer(sfxBuffers.purr, 0.28, -0.06)) return;
+    if (playBuffer(sfxBuffers.purr, 0.28, 0.04, 0.88)) return;
     try {
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -557,6 +604,7 @@ export function createAudioEngine(onStateChange = () => {}) {
     playCatCuriousJump,
     playButterflyChime,
     playSoftChime,
+    playGlassChime,
     playBalloonPop,
     playBreathSound
   };

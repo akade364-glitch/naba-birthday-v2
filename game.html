@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="مغامرة تجهيز حفلة عيد الميلاد لنبأ — نسخة معزولة عن الموقع الأساسي." />
   <title>مغامرة الحفلة — هدية نبأ</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M16 26v-9' stroke='%233e6b53' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 18c-4.5-1-6.5-6-3-11 2 2 2 2 3 4 1-2 1-2 3-4 3.5 5 1.5 10-3 11Z' fill='%23c96a7b'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23040b1a'/%3E%3Cpath d='M16 26v-9' stroke='%233e6b53' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 18c-4.5-1-6.5-6-3-11 2 2 2 2 3 4 1-2 1-2 3-4 3.5 5 1.5 10-3 11Z' fill='%236ec6ff'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Readex+Pro:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -100,7 +100,7 @@
   </dialog>
 
   <!-- Victory Overlay (Step 6) -->
-  <div id="bf-result-overlay" class="hidden" style="position:fixed;inset:0;z-index:88;background:rgba(15,23,42,0.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px;">
+  <div id="bf-result-overlay" class="hidden bf-result-overlay">
     <svg class="ic ic-lg" style="width:40px;height:40px;color:#d4a359;" aria-hidden="true"><use href="#ic-butterfly" /></svg>
     <h2 id="bf-win-title" class="font-display" style="margin:0;font-size:30px;color:#fbf6ee;"></h2>
     <p id="bf-win-sub" style="margin:0;max-width:340px;color:rgba(251,246,238,0.86);font-size:15px;"></p>
@@ -298,7 +298,7 @@
       <section id="gstep-5" class="hidden bloom-in" style="width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;">
         <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
           <div style="width:100%;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:0 12px;margin-bottom:-6px;z-index:10;">
-            <img src="assets/tulip_vase.webp" alt="مزهرية توليب" style="width:116px;height:auto;filter:drop-shadow(0 12px 20px rgba(0,0,0,0.55));" loading="lazy" draggable="false" />
+            <img src="assets/tulip_vase.webp" alt="مزهرية توليب" width="116" height="141" style="width:116px;height:auto;filter:drop-shadow(0 12px 20px rgba(0,0,0,0.55));" fetchpriority="low" decoding="async" draggable="false" />
             <div id="party-cake-slot" style="width:168px;"></div>
           </div>
           <div class="party-table-ledge"></div>
