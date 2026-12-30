@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="مغامرة تجهيز حفلة عيد الميلاد لنبأ — نسخة معزولة عن الموقع الأساسي." />
+  <title>مغامرة الحفلة — هدية نبأ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M16 26v-9' stroke='%233e6b53' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 18c-4.5-1-6.5-6-3-11 2 2 2 2 3 4 1-2 1-2 3-4 3.5 5 1.5 10-3 11Z' fill='%23c96a7b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Readex+Pro:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-lang="ar">
+
+  <!-- Unified Lucide Linear SVG Sprite -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ic-arrow-back" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+      <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+      <symbol id="ic-volume-on" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></symbol>
+      <symbol id="ic-volume-off" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" /></symbol>
+      <symbol id="ic-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></symbol>
+      <symbol id="ic-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="ic-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></symbol>
+      <symbol id="ic-bowl" viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0Z" /><path d="m14 5-2 6" /><path d="M12 21h0" /></symbol>
+      <symbol id="ic-cake" viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" /><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" /><path d="M2 21h20" /><path d="M7 8v3" /><path d="M12 8v3" /><path d="M17 8v3" /><path d="M7 4h.01" /><path d="M12 4h.01" /><path d="M17 4h.01" /></symbol>
+      <symbol id="ic-flower" viewBox="0 0 24 24"><path d="M12 22v-9" /><path d="M12 13c-3.5 0-6-2.8-6-6.5V5l3.5 2.5L12 3l2.5 4.5L18 5v1.5c0 3.7-2.5 6.5-6 6.5Z" /></symbol>
+      <symbol id="ic-balloon" viewBox="0 0 24 24"><path d="M12 16c4 0 7-3.4 7-7.5S15.9 2 12 2 5 4.4 5 8.5 8 16 12 16Z" /><path d="m10 16 2 2 2-2" /><path d="M12 18c-.5 2 1 3 0 4" /></symbol>
+      <symbol id="ic-butterfly" viewBox="0 0 24 24"><path d="M12 7v11" /><path d="M12 10C9.5 5 3.5 4.5 3.5 9.5c0 2.5 2 3.8 4.2 3.8C6 14.5 5 17 7.2 18.4c2.1 1.3 4.2-.8 4.8-3.4" /><path d="M12 10c2.5-5 8.5-5.5 8.5-.5 0 2.5-2 3.8-4.2 3.8 1.7 1.2 2.7 3.7.5 5.1-2.1 1.3-4.2-.8-4.8-3.4" /></symbol>
+      <symbol id="ic-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></symbol>
+      <symbol id="ic-crown" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" /></symbol>
+      <symbol id="ic-bow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" /><path d="M9.8 11.2 4 8v8l5.8-3.2" /><path d="M14.2 11.2 20 8v8l-5.8-3.2" /></symbol>
+      <symbol id="ic-hat" viewBox="0 0 24 24"><path d="M6 16v-8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8" /><path d="M3 16h18" /><path d="M6 13h12" /></symbol>
+      <symbol id="ic-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></symbol>
+      <symbol id="ic-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2" /><path d="M9 2h6" /></symbol>
+      <symbol id="ic-berry" viewBox="0 0 24 24"><path d="M12 7c-4.5 0-7 2.8-6.5 6.8C6 18 9.2 21 12 21s6-3 6.5-7.2C19 9.8 16.5 7 12 7Z" /><path d="M12 7V4" /><path d="M9 6c1.5.5 2 1 3 1s1.5-.5 3-1" /></symbol>
+      <symbol id="ic-spark" viewBox="0 0 24 24"><path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" /></symbol>
+      <symbol id="ic-wheat" viewBox="0 0 24 24"><path d="M2 22 16 8" /><path d="M10 14c-1-3-3-4-5-4 0 2 1 4 4 5" /><path d="M14 10c-1-3-3-4-5-4 0 2 1 4 4 5" /><path d="M14 14c3 1 4 3 4 5-2 0-4-1-5-4" /><path d="M18 10c3 1 4 3 4 5-2 0-4-1-5-4" /></symbol>
+    </defs>
+  </svg>
+
+  <!-- Global FX Canvas (kept below HUD z-index so balloons never cover controls!) -->
+  <canvas id="fx-canvas" style="z-index: 15;" aria-hidden="true"></canvas>
+
+  <!-- Full-Screen Butterfly Arena Canvas (Step 6 only) -->
+  <canvas id="butterfly-game-canvas" class="hidden" aria-label="ساحة اصطياد الفراشات"></canvas>
+
+  <!-- Top Navigation Bar -->
+  <header id="top-nav-bar">
+    <div class="nav-group">
+      <button id="game-back-btn" type="button" class="icon-btn" aria-label="رجوع">
+        <svg class="ic ic-sm ic-dir" aria-hidden="true"><use href="#ic-arrow-back" /></svg>
+        <span id="game-back-label" class="nav-back-label">رجوع</span>
+      </button>
+      <a id="home-gift-link" href="index.html" class="icon-btn" style="text-decoration:none;" aria-label="العودة للهدية">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-home" /></svg>
+        <span id="home-gift-label" class="nav-back-label">الهدية</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <button id="quick-lang-btn" type="button" class="icon-btn" aria-label="تغيير اللغة">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-globe" /></svg>
+        <span id="quick-lang-label">عربي</span>
+      </button>
+      <button id="audio-mute-btn" type="button" class="icon-btn" aria-label="كتم الصوت" aria-pressed="false">
+        <svg id="audio-mute-icon" class="ic ic-sm" aria-hidden="true"><use href="#ic-volume-on" /></svg>
+      </button>
+      <div class="ks-pill music-pill">
+        <button id="music-play-btn" type="button" class="icon-btn-plain" aria-label="تشغيل أو إيقاف الموسيقى">
+          <svg id="music-play-icon" class="ic ic-sm" aria-hidden="true"><use href="#ic-play" /></svg>
+        </button>
+        <button id="music-drawer-toggle" type="button" class="music-track-trigger" aria-label="قائمة الموسيقى">
+          <span id="eq-indicator" class="eq-indicator eq-paused" aria-hidden="true">
+            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+          </span>
+          <span id="current-track-label">احتفال</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Native Music Playlist Dialog -->
+  <dialog id="music-dialog" class="ks-dialog" closedby="any" aria-labelledby="playlist-header">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="playlist-header" class="dialog-title">قائمة الموسيقى</h2>
+        <div class="nav-group">
+          <button id="music-auto-btn" type="button" class="choice-chip selected">تلقائي</button>
+          <button id="music-close-btn" type="button" class="icon-btn-plain" aria-label="إغلاق">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-x" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="playlist-items" class="playlist-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Victory Overlay (Step 6) -->
+  <div id="bf-result-overlay" class="hidden" style="position:fixed;inset:0;z-index:88;background:rgba(15,23,42,0.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px;">
+    <svg class="ic ic-lg" style="width:40px;height:40px;color:#d4a359;" aria-hidden="true"><use href="#ic-butterfly" /></svg>
+    <h2 id="bf-win-title" class="font-display" style="margin:0;font-size:30px;color:#fbf6ee;"></h2>
+    <p id="bf-win-sub" style="margin:0;max-width:340px;color:rgba(251,246,238,0.86);font-size:15px;"></p>
+    <div class="btn-row" style="margin-top:8px;">
+      <button id="bf-replay-btn" type="button" class="btn-secondary"></button>
+      <a id="bf-finish-link" href="index.html" class="btn-primary" style="text-decoration:none;"></a>
+    </div>
+  </div>
+
+  <!-- Main Standalone 6-Step Game Container -->
+  <main id="game-root" class="shop-scene-bg">
+    <div class="stage-scroll-inner" style="padding-top:64px;padding-bottom:108px;">
+
+      <!-- Step Pills (clickable when completed!) + Guide Banner -->
+      <div style="width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:25;">
+        <div class="btn-row" style="gap:6px;" role="navigation" aria-label="خطوات الحفلة">
+          <button type="button" class="game-step-pill active" data-gstep="1" aria-label="المتجر"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-bag" /></svg></button>
+          <button type="button" class="game-step-pill" data-gstep="2" aria-label="المطبخ"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-bowl" /></svg></button>
+          <button type="button" class="game-step-pill" data-gstep="3" aria-label="التزيين"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-cake" /></svg></button>
+          <button type="button" class="game-step-pill" data-gstep="4" aria-label="الحقل"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+          <button type="button" class="game-step-pill" data-gstep="5" aria-label="الحفلة"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-balloon" /></svg></button>
+          <button type="button" class="game-step-pill" data-gstep="6" aria-label="الفراشات"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-butterfly" /></svg></button>
+        </div>
+
+        <div class="ks-card" style="width:100%;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <p id="game-guide-text" style="margin:0;font-size:13px;line-height:1.5;color:#fbf6ee;"></p>
+          <div id="bf-live-hud" class="hidden" style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#d4a359;flex:none;">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-butterfly" /></svg><span id="bf-score-num" class="tabular-nums">0</span></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-timer" /></svg><bdi dir="ltr" id="bf-timer-label" class="tabular-nums">30s</bdi></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: SHOP -->
+      <section id="gstep-1" class="bloom-in" style="width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div class="shop-grid">
+          <button type="button" class="shop-item-card" data-shop-ing="flour">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#ic-wheat" /></svg>
+            <span id="ing-flour-lbl"></span>
+          </button>
+          <button type="button" class="shop-item-card" data-shop-ing="cream">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#ic-berry" /></svg>
+            <span id="ing-cream-lbl"></span>
+          </button>
+          <button type="button" class="shop-item-card" data-shop-ing="vanilla">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#ic-spark" /></svg>
+            <span id="ing-vanilla-lbl"></span>
+          </button>
+        </div>
+
+        <div class="ks-card" style="width:100%;padding:14px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="sh-balloons-lbl" style="font-size:13px;font-weight:500;color:#e8c0c7;"></span>
+            <div class="btn-row" style="gap:6px;">
+              <button type="button" class="choice-chip selected" data-btheme="rose" id="bt-rose"></button>
+              <button type="button" class="choice-chip" data-btheme="lavender" id="bt-lavender"></button>
+              <button type="button" class="choice-chip" data-btheme="peach" id="bt-peach"></button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="sh-candles-lbl" style="font-size:13px;font-weight:500;color:#d4a359;"></span>
+            <div class="btn-row" style="gap:6px;">
+              <button type="button" class="choice-chip selected" data-candle-style="gold" id="cs-gold"></button>
+              <button type="button" class="choice-chip" data-candle-style="pink" id="cs-pink"></button>
+              <button type="button" class="choice-chip" data-candle-style="pastel" id="cs-pastel"></button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="sh-outfit-lbl" style="font-size:13px;font-weight:500;color:#fbf6ee;"></span>
+            <div class="btn-row" style="gap:6px;">
+              <button type="button" class="choice-chip" data-acc="crown"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-crown" /></svg><span id="acc-crown-lbl"></span></button>
+              <button type="button" class="choice-chip" data-acc="bow"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-bow" /></svg><span id="acc-bow-lbl"></span></button>
+              <button type="button" class="choice-chip" data-acc="hat"><svg class="ic ic-sm" aria-hidden="true"><use href="#ic-hat" /></svg><span id="acc-hat-lbl"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ks-pill" style="padding:8px 12px;display:flex;align-items:center;gap:12px;">
+          <span id="shop-basket-status" style="font-size:13px;font-weight:500;color:#fbf6ee;"></span>
+          <button id="g-next-1" type="button" class="btn-primary" style="min-height:38px;padding:6px 14px;"></button>
+        </div>
+      </section>
+
+      <!-- STEP 2: KITCHEN -->
+      <section id="gstep-2" class="hidden bloom-in" style="width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div class="btn-row">
+          <button type="button" class="choice-chip" data-pour="flour" id="pour-flour-btn"></button>
+          <button type="button" class="choice-chip" data-pour="cream" id="pour-cream-btn"></button>
+          <button type="button" class="choice-chip" data-pour="vanilla" id="pour-vanilla-btn"></button>
+        </div>
+
+        <div id="mixing-bowl-zone" style="position:relative;width:224px;height:180px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
+          <svg viewBox="0 0 220 175" style="width:210px;height:auto;filter:drop-shadow(0 14px 24px rgba(0,0,0,0.48));" aria-label="وعاء الخلط">
+            <defs>
+              <linearGradient id="bowl-cer" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2dfd9" /><stop offset="55%" stop-color="#d8aeb4" /><stop offset="100%" stop-color="#9e6d76" />
+              </linearGradient>
+            </defs>
+            <g id="kitchen-whisk">
+              <rect x="106" y="8" width="8" height="62" rx="4" fill="#c96a7b" stroke="#f2d4da" stroke-width="1.2" />
+              <ellipse cx="110" cy="84" rx="16" ry="24" fill="none" stroke="#e2e8f0" stroke-width="2.4" />
+              <ellipse cx="110" cy="84" rx="8" ry="24" fill="none" stroke="#cbd5e1" stroke-width="1.8" />
+            </g>
+            <ellipse id="bowl-batter" cx="110" cy="100" rx="68" ry="18" fill="#f6e7c8" opacity="0.28" />
+            <path d="M34,96 Q38,162 110,162 Q182,162 186,96 Z" fill="url(#bowl-cer)" stroke="#fbf6ee" stroke-opacity="0.35" stroke-width="1.5" />
+            <ellipse cx="110" cy="96" rx="76" ry="15" fill="none" stroke="#fbf6ee" stroke-opacity="0.6" stroke-width="2.4" />
+          </svg>
+        </div>
+
+        <div class="ks-card" style="width:100%;max-width:340px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+          <div style="width:100%;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#fbf6ee;">
+            <span id="kitchen-mix-label"></span>
+            <bdi dir="ltr" id="kitchen-mix-pct" class="tabular-nums">0%</bdi>
+          </div>
+          <div style="width:100%;height:8px;border-radius:999px;background:rgba(251,246,238,0.14);overflow:hidden;">
+            <div id="kitchen-mix-fill" style="height:100%;width:0%;border-radius:999px;background:#d4a359;transition:width 150ms linear;"></div>
+          </div>
+          <div class="btn-row">
+            <button id="kitchen-stir-btn" type="button" class="btn-secondary"></button>
+            <button id="kitchen-bake-btn" type="button" class="hidden btn-primary"></button>
+            <button id="g-next-2" type="button" class="hidden btn-primary"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: DECORATE (Warm Painterly SVG Gradients) -->
+      <section id="gstep-3" class="hidden bloom-in" style="width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <svg id="custom-cake-svg" viewBox="0 0 240 215" style="width:236px;height:auto;filter:drop-shadow(0 16px 26px rgba(0,0,0,0.52));" aria-label="كعكة مزينة">
+          <ellipse cx="120" cy="198" rx="46" ry="8" fill="#efe2ca" stroke="#d4a359" stroke-width="1.2" />
+          <rect x="108" y="176" width="24" height="22" rx="5" fill="#d8c094" />
+          <ellipse cx="120" cy="176" rx="84" ry="12" fill="#fbf6ee" stroke="#d4a359" stroke-width="1.5" />
+          <rect data-ck="bottom-tier" x="50" y="116" width="140" height="58" rx="14" fill="#d99aa6" stroke="#a66170" stroke-width="1.5" />
+          <path data-ck="bottom-drip" d="M50,126 Q64,142 78,126 T106,126 T134,126 T162,126 T190,126 L190,116 L50,116 Z" fill="#fbf6ee" opacity="0.92" />
+          <rect data-ck="top-tier" x="74" y="66" width="92" height="52" rx="12" fill="#c97d8d" stroke="#964c5c" stroke-width="1.5" />
+          <path data-ck="top-drip" d="M74,76 Q86,90 98,76 T122,76 T146,76 T166,76 L166,66 L74,66 Z" fill="#fbf6ee" opacity="0.94" />
+          <g data-ck="layer-strawberries" opacity="0">
+            <circle cx="76" cy="164" r="8" fill="#a83244" /><circle cx="164" cy="164" r="8" fill="#a83244" />
+            <circle cx="90" cy="64" r="7" fill="#b83b4e" /><circle cx="150" cy="64" r="7" fill="#b83b4e" />
+          </g>
+          <g data-ck="layer-macarons" opacity="0">
+            <ellipse cx="96" cy="160" rx="10" ry="7" fill="#e6cfa0" stroke="#b48d49" stroke-width="1.2" />
+            <ellipse cx="144" cy="160" rx="10" ry="7" fill="#bfa8c9" stroke="#856b91" stroke-width="1.2" />
+            <ellipse cx="120" cy="108" rx="9" ry="6" fill="#e6bcc4" stroke="#a66472" stroke-width="1.2" />
+          </g>
+          <g data-ck="layer-flowers" opacity="0">
+            <path d="M68 134 C60 130 60 118 68 112 C76 118 76 130 68 134 Z" fill="#c96a7b" />
+            <path d="M172 134 C164 130 164 118 172 112 C180 118 180 130 172 134 Z" fill="#d4a359" />
+            <path d="M120 92 C112 88 112 76 120 70 C128 76 128 88 120 92 Z" fill="#ead0d5" />
+          </g>
+          <g data-ck="layer-gold" opacity="0">
+            <circle cx="84" cy="144" r="2.6" fill="#d4a359" /><circle cx="152" cy="142" r="2.6" fill="#e6cfa0" />
+            <circle cx="96" cy="90" r="2.4" fill="#d4a359" /><circle cx="140" cy="94" r="2.4" fill="#e6cfa0" />
+          </g>
+          <g data-ck="layer-candles" opacity="0">
+            <rect data-ck="c1" x="92" y="34" width="6" height="32" rx="3" fill="#d4a359" /><ellipse cx="95" cy="27" rx="3.5" ry="6" fill="#e89a42" /><ellipse cx="95" cy="28" rx="1.8" ry="3" fill="#fff7da" />
+            <rect data-ck="c2" x="117" y="28" width="6" height="38" rx="3" fill="#c96a7b" /><ellipse cx="120" cy="21" rx="3.8" ry="6.5" fill="#e89a42" /><ellipse cx="120" cy="22" rx="2" ry="3.2" fill="#fff7da" />
+            <rect data-ck="c3" x="142" y="34" width="6" height="32" rx="3" fill="#d4a359" /><ellipse cx="145" cy="27" rx="3.5" ry="6" fill="#e89a42" /><ellipse cx="145" cy="28" rx="1.8" ry="3" fill="#fff7da" />
+          </g>
+        </svg>
+
+        <div class="ks-card" style="width:100%;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <div class="btn-row" style="gap:6px;">
+            <button type="button" class="choice-chip selected" data-flavor="pink" id="fl-pink"></button>
+            <button type="button" class="choice-chip" data-flavor="vanilla" id="fl-vanilla"></button>
+            <button type="button" class="choice-chip" data-flavor="lavender" id="fl-lavender"></button>
+            <button type="button" class="choice-chip" data-flavor="choco" id="fl-choco"></button>
+          </div>
+          <div class="btn-row" style="gap:6px;">
+            <button type="button" class="choice-chip" data-topping="strawberries" id="tp-strawberries"></button>
+            <button type="button" class="choice-chip" data-topping="macarons" id="tp-macarons"></button>
+            <button type="button" class="choice-chip" data-topping="flowers" id="tp-flowers"></button>
+            <button type="button" class="choice-chip" data-topping="gold" id="tp-gold"></button>
+            <button type="button" class="choice-chip" data-topping="candles" id="tp-candles"></button>
+          </div>
+          <button id="g-next-3" type="button" class="btn-primary"></button>
+        </div>
+      </section>
+
+      <!-- STEP 4: MEADOW PICK -->
+      <section id="gstep-4" class="hidden bloom-in" style="width:100%;max-width:400px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;">
+        <div class="meadow-pick-field">
+          <button type="button" class="meadow-pick-spot" style="left:12%;bottom:26%;" data-pick-tulip="0" aria-label="زهرة ١"><svg class="ic ic-lg" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+          <button type="button" class="meadow-pick-spot" style="left:36%;bottom:44%;" data-pick-tulip="1" aria-label="زهرة ٢"><svg class="ic ic-lg" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+          <button type="button" class="meadow-pick-spot" style="left:60%;bottom:22%;" data-pick-tulip="2" aria-label="زهرة ٣"><svg class="ic ic-lg" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+          <button type="button" class="meadow-pick-spot" style="left:78%;bottom:42%;" data-pick-tulip="3" aria-label="زهرة ٤"><svg class="ic ic-lg" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+          <button type="button" class="meadow-pick-spot" style="left:46%;bottom:8%;" data-pick-tulip="4" aria-label="زهرة ٥"><svg class="ic ic-lg" aria-hidden="true"><use href="#ic-flower" /></svg></button>
+        </div>
+        <div class="ks-pill" style="padding:8px 12px;display:flex;align-items:center;gap:12px;">
+          <span id="meadow-basket-lbl" style="font-size:13px;font-weight:500;color:#fbf6ee;"></span>
+          <button id="g-next-4" type="button" class="btn-primary" style="min-height:38px;padding:6px 14px;"></button>
+        </div>
+      </section>
+
+      <!-- STEP 5: PARTY ROOM -->
+      <section id="gstep-5" class="hidden bloom-in" style="width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:100%;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:0 12px;margin-bottom:-6px;z-index:10;">
+            <img src="assets/tulip_vase.webp" alt="مزهرية توليب" style="width:116px;height:auto;filter:drop-shadow(0 12px 20px rgba(0,0,0,0.55));" loading="lazy" draggable="false" />
+            <div id="party-cake-slot" style="width:168px;"></div>
+          </div>
+          <div class="party-table-ledge"></div>
+        </div>
+
+        <div class="ks-card" style="width:100%;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+          <div class="btn-row">
+            <button id="inflate-balloon-btn" type="button" class="btn-secondary"></button>
+            <button id="g-party-cheer-btn" type="button" class="btn-secondary"></button>
+          </div>
+          <button id="g-next-5" type="button" class="btn-primary" style="width:100%;max-width:300px;"></button>
+        </div>
+      </section>
+
+      <section id="gstep-6" class="hidden" aria-label="لعبة اصطياد الفراشات"></section>
+    </div>
+  </main>
+
+  <!-- Living Kitten Companion -->
+  <div id="kitten-actor">
+    <div id="kitten-speech" class="hidden" role="status" aria-live="polite"></div>
+    <div id="kitten-sprite-wrap">
+      <div class="kitten-shadow" aria-hidden="true"></div>
+      <span id="kitten-acc-badge" class="hidden" aria-hidden="true"></span>
+      <img id="kitten-img" src="assets/kitten.webp" alt="القطة المرافقة" class="kitten-idle" width="104" height="104" draggable="false" />
+    </div>
+  </div>
+
+  <div id="toast-banner" class="ks-pill" role="status" aria-live="polite"></div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
