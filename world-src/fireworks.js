@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * Sample crisp 3D target points for the Arabic name "نبأ" rendered on an offscreen canvas.
  * Ensures even distribution, upright orientation facing +Z, and zero NaN coordinates.
  */
-function sampleArabicNamePoints(text = 'نبأ', widthM = 6.8, heightM = 3.4, targetCount = 460) {
+function sampleArabicNamePoints(text = 'نبأ', widthM = 7.0, heightM = 3.6, targetCount = 460, isRtl = true) {
   const w = 512;
   const h = 256;
   const c = document.createElement('canvas');
@@ -15,8 +15,10 @@ function sampleArabicNamePoints(text = 'نبأ', widthM = 6.8, heightM = 3.4, ta
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.direction = 'rtl';
-  ctx.font = 'bold 162px "Amiri", "Noto Naskh Arabic", "FreeSerif", "DejaVu Sans", Georgia, serif';
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
+  ctx.font = isRtl
+    ? 'bold 156px "Amiri", "Noto Naskh Arabic", "FreeSerif", "DejaVu Sans", Georgia, serif'
+    : 'bold 150px "Cormorant Garamond", "FreeSerif", Georgia, serif';
   ctx.fillText(text, w / 2, h / 2 + 6);
 
   const data = ctx.getImageData(0, 0, w, h).data;
@@ -51,7 +53,7 @@ function sampleArabicNamePoints(text = 'نبأ', widthM = 6.8, heightM = 3.4, ta
   const cx = (minX + maxX) * 0.5;
   const cy = (minY + maxY) * 0.5;
 
-  // Deterministic stride sampling for crisp even stroke coverage
+  // Deterministic stride sampling for crisp even stroke coverage, padded to exact targetCount
   const out = [];
   const step = Math.max(1, pixels.length / targetCount);
   for (let i = 0; i < pixels.length && out.length < targetCount; i += step) {
@@ -61,6 +63,11 @@ function sampleArabicNamePoints(text = 'نبأ', widthM = 6.8, heightM = 3.4, ta
       (cy - py) * scale,
       (Math.sin(i * 1.7) * 0.10)
     ]);
+  }
+  const baseLen = out.length || 1;
+  while (out.length < targetCount) {
+    const src = out[out.length % baseLen];
+    out.push([src[0], src[1], src[2] + ((out.length % 3) - 1) * 0.02]);
   }
   return out;
 }
@@ -161,7 +168,8 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
   const HERO_LAUNCH_AT = 5.6;
   const HERO_FLIGHT_DUR = 1.6;
   const HERO_BURST_AT = HERO_LAUNCH_AT + HERO_FLIGHT_DUR;
-  const nameTargets = sampleArabicNamePoints('نبأ', 7.0, 3.6, 460);
+  let currentNameText = 'نبأ';
+  let nameTargets = sampleArabicNamePoints(currentNameText, 7.0, 3.6, 460, true);
   const nameCount = nameTargets.length;
 
   const heroRocketPos = new Float32Array(26 * 3);
@@ -405,6 +413,15 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
     flashLight.intensity = peakFlash;
   }
 
+  function setNameText(text, isRtl = true) {
+    currentNameText = String(text || 'نبأ');
+    nameTargets = sampleArabicNamePoints(currentNameText, isRtl ? 7.0 : 8.2, 3.6, nameCount, isRtl);
+    if (active && currentPhase !== 'done' && currentPhase !== 'idle') {
+      const t = Math.max(0, (performance.now() - startMs) / 1000);
+      if (t >= HERO_BURST_AT) update(0);
+    }
+  }
+
   function debugSeek(sec = 9.6) {
     resetVisibility();
     active = true;
@@ -415,6 +432,7 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
   return {
     launch,
     debugSeek,
+    setNameText,
     update,
     isActive: () => active,
     getPhase: () => currentPhase,
@@ -422,7 +440,8 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
       active,
       phase: currentPhase,
       time: Number(lastT.toFixed(2)),
-      namePoints: nameCount
+      namePoints: nameCount,
+      nameText: currentNameText
     })
   };
 }

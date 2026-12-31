@@ -511,9 +511,9 @@ export function createCakeSliceTexture() {
 /**
  * Engraved gold-bordered inner lid keepsake plaque for Gift #1 (512x192).
  */
-export function createEngravedPlaqueTexture() {
-  const w = 512, h = 192;
-  const c = makeCanvas(w, h);
+export function drawEngravedPlaque(tex, { title = 'إلى نبأ', date = '١ / ١ / ٢٠٢٧', dir = 'rtl' } = {}) {
+  const c = tex.image;
+  const w = c.width, h = c.height;
   const ctx = c.getContext('2d');
 
   const g = ctx.createLinearGradient(0, 0, w, h);
@@ -529,7 +529,6 @@ export function createEngravedPlaqueTexture() {
   ctx.lineWidth = 1.6;
   ctx.strokeRect(22, 22, w - 44, h - 44);
 
-  // Subtle corner flourish dots
   ctx.fillStyle = '#8C6326';
   [[32, 32], [w - 32, 32], [32, h - 32], [w - 32, h - 32]].forEach(([dx, dy]) => {
     ctx.beginPath();
@@ -537,18 +536,26 @@ export function createEngravedPlaqueTexture() {
     ctx.fill();
   });
 
-  ctx.direction = 'rtl';
+  ctx.direction = dir;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#2B1707';
-  ctx.font = 'bold 46px "Amiri", "Noto Naskh Arabic", Georgia, serif';
-  ctx.fillText('إلى نبأ', w / 2, 78);
+  const displayFont = dir === 'ltr'
+    ? '"Cormorant Garamond", Georgia, serif'
+    : '"Amiri", "Noto Naskh Arabic", Georgia, serif';
+  ctx.font = `bold 46px ${displayFont}`;
+  ctx.fillText(title, w / 2, 78);
   ctx.fillStyle = '#4F3212';
-  ctx.font = '600 26px "Amiri", "Noto Naskh Arabic", Georgia, serif';
-  ctx.fillText('١ / ١ / ٢٠٢٧', w / 2, 132);
+  ctx.font = `600 26px ${displayFont}`;
+  ctx.fillText(date, w / 2, 132);
+  tex.needsUpdate = true;
+}
 
+export function createEngravedPlaqueTexture(opts) {
+  const c = makeCanvas(512, 192);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  drawEngravedPlaque(tex, opts);
   return tex;
 }
 

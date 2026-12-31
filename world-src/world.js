@@ -10,6 +10,7 @@ import {
   createStarSparkleTexture,
   createCakeSliceTexture,
   createEngravedPlaqueTexture,
+  drawEngravedPlaque,
   createTulipPetalTexture,
   createFoliageClusterTexture,
   createSoftGlowTexture
@@ -2721,11 +2722,16 @@ export function buildWorld({ scene, pbr = null, initialPresetId = 'orangery' }) 
     state.touchStrength = Math.max(state.touchStrength, strength);
   }
 
+  function setPlaqueLanguage(opts) {
+    drawEngravedPlaque(plaqueTex, opts);
+  }
+
   return {
     interactive,
     state,
     update,
     setPreset: applyPresetImmediateOrTarget,
+    setPlaqueLanguage,
     applyPBRMaps,
     toggleCandles,
     extinguishCandles,

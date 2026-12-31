@@ -16,19 +16,8 @@ import { createCompanions } from './companions.js';
 import { createRituals } from './rituals.js';
 import { createFireworks } from './fireworks.js';
 import { createWorldUI } from './ui.js';
-import {
-  MAIN_LETTER,
-  JAR_NOTES,
-  LOTUS_NOTES,
-  BALLOON_NOTES,
-  SHOOTING_STAR_WISHES,
-  BUTTERFLY_WHISPERS,
-  CAT_MOOD_LINES,
-  DEFAULT_WISH,
-  MELODY_NAMES,
-  TREASURE_SECRETS,
-  UI_TEXT
-} from './messages.js';
+import { SUPPORTED_LANGS, getLocale } from './messages.js';
+import { downloadKeepsakeCard, renderKeepsakeCard } from './keepsake.js';
 
 // 7 Named Stations with verified tight zero-dizziness mobile framing
 const VISTAS = [
@@ -69,9 +58,9 @@ const VISTAS = [
     limits: { minDist: 5.5, maxDist: 18.5, minAz: -0.68, maxAz: 0.68, minPol: 0.55, maxPol: 2.24 }
   },
   {
-    // 6: الجلسة (Moonlit Tulip & Rose Sanctuary, cat, Moon Bird on arch, Moon, star-map & meteors)
-    portrait: { pos: [-0.15, 1.85, -8.45], target: [1.05, 2.75, -21.0] },
-    landscape: { pos: [-0.15, 1.78, -8.55], target: [1.05, 2.60, -21.0] },
+    // 6: الجلسة (Moonlit Tulip & Rose Sanctuary — framed slightly right so Moon & caption never clip!)
+    portrait: { pos: [-0.35, 1.88, -8.35], target: [2.15, 2.85, -21.0] },
+    landscape: { pos: [-0.35, 1.82, -8.45], target: [2.15, 2.70, -21.0] },
     limits: { minDist: 4.5, maxDist: 17.5, minAz: -1.15, maxAz: 1.15, minPol: 0.45, maxPol: 2.18 }
   }
 ];
@@ -107,7 +96,6 @@ async function init() {
   const canvas = document.getElementById('world-canvas');
   const contextLostBtn = document.getElementById('context-lost-btn');
   const audioBtn = document.getElementById('btn-audio');
-  const contextBtn = document.getElementById('btn-context');
   const zoomInBtn = document.getElementById('btn-zoom-in');
   const zoomOutBtn = document.getElementById('btn-zoom-out');
   const resetViewBtn = document.getElementById('btn-reset-view');
@@ -115,7 +103,12 @@ async function init() {
   const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
   const vistaBtns = Array.from(document.querySelectorAll('[data-vista]'));
 
-  const audio = createWorldAudio();
+  let ui = null;
+  const audio = createWorldAudio({
+    onMusicChange: (state) => {
+      if (ui) ui.syncMusicState(state);
+    }
+  });
 
   const w0 = Math.max(1, window.innerWidth);
   const h0 = Math.max(1, window.innerHeight);
@@ -257,7 +250,17 @@ async function init() {
     );
   }
 
-  // State & camera choreography
+  // Language & state
+  let currentLang = 'ar';
+  try {
+    const savedLang = localStorage.getItem('naba_lang');
+    if (savedLang && SUPPORTED_LANGS.includes(savedLang)) currentLang = savedLang;
+  } catch {}
+  let loc = getLocale(currentLang);
+  let lastUserWish = '';
+  let allSecretsCelebrated = false;
+
+  // Camera choreography & interaction counters
   let currentVista = 0;
   let overviewActive = false;
   let giftMacroActive = false;
@@ -275,7 +278,10 @@ async function init() {
   let meteorSummonCount = 0;
   const foundLotuses = new Set();
   const discovered = new Set();
-  const secretById = new Map(TREASURE_SECRETS.map((s) => [s.id, s]));
+
+  function getSecretById(id) {
+    return (loc.secrets || []).find((s) => s.id === id) || null;
+  }
 
   const arrivalSwoop = {
     active: false,
@@ -297,7 +303,6 @@ async function init() {
   const _camForward = new THREE.Vector3();
   const _tmpAnchor = new THREE.Vector3();
 
-  let ui = null;
   let micDetector = null;
 
   function applyVistaLimits(index, relaxed = false) {
@@ -352,28 +357,69 @@ async function init() {
   }
 
   function getNextSecret() {
-    return TREASURE_SECRETS.find((s) => !discovered.has(s.id)) || null;
+    return (loc.secrets || []).find((s) => !discovered.has(s.id)) || null;
   }
 
   function syncGuideFirefly() {
     const next = getNextSecret();
     companions.setGuideTarget(next ? next.guideAnchor : null);
-    if (ui) ui.updateDiscoveryCount(discovered.size, TREASURE_SECRETS.length);
+    if (ui) ui.updateDiscoveryCount(discovered.size, loc.secrets.length);
+  }
+
+  function setLanguage(lang, persist = true) {
+    currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'ar';
+    loc = getLocale(currentLang);
+    if (persist) {
+      try { localStorage.setItem('naba_lang', currentLang); } catch {}
+    }
+    if (ui) ui.applyLanguage(currentLang);
+    rituals.setLanguage(currentLang, loc.sky);
+    fireworks.setNameText(loc.name, currentLang !== 'en');
+    world.setPlaqueLanguage({
+      title: loc.plaque.title,
+      date: loc.plaque.date,
+      dir: loc.dir
+    });
+    syncCatMoodUI();
+    syncGuideFirefly();
+    syncHud();
   }
 
   function unlockSecret(id) {
-    if (!secretById.has(id)) return false;
+    if (!getSecretById(id)) return false;
     const isNew = !discovered.has(id);
     if (isNew) {
       discovered.add(id);
       syncGuideFirefly();
+      if (discovered.size === loc.secrets.length && !allSecretsCelebrated) {
+        allSecretsCelebrated = true;
+        setTimeout(() => {
+          audio.playHeartChime();
+          cat.celebrate();
+          cat.spawnHearts(8);
+          syncCatMoodUI();
+          if (ui) ui.showWhisper(loc.catName, loc.ui.allFoundCelebration, 8200);
+        }, 900);
+      }
     }
     return isNew;
   }
 
+  async function saveKeepsakeFlow() {
+    await downloadKeepsakeCard({
+      lang: currentLang,
+      wishText: lastUserWish || loc.defaultWish,
+      discoveredCount: discovered.size,
+      totalSecrets: loc.secrets.length,
+      presetId: world.state.presetId
+    });
+    if (ui) ui.showWhisper(loc.keepsake.btnLabel, loc.keepsake.savedToast, 4400);
+  }
+
   function openLotusNote(idx = 0) {
-    const i = ((Number(idx) || 0) % LOTUS_NOTES.length + LOTUS_NOTES.length) % LOTUS_NOTES.length;
-    const note = LOTUS_NOTES[i];
+    const notes = loc.lotusNotes;
+    const i = ((Number(idx) || 0) % notes.length + notes.length) % notes.length;
+    const note = notes[i];
     world.markLotusOpened(i);
     foundLotuses.add(i);
     unlockSecret('lotus');
@@ -387,10 +433,10 @@ async function init() {
         title: note.title,
         body: note.body
       });
-      if (foundLotuses.size === LOTUS_NOTES.length) {
-        ui.showWhisper('سمكات الكوي', UI_TEXT.lotusAllFound, 6800);
+      if (foundLotuses.size === notes.length) {
+        ui.showWhisper(loc.ui.koiLabel, loc.ui.lotusAllFound, 6800);
       } else {
-        ui.showWhisper('القطة وسمكات الكوي', pickLine(CAT_MOOD_LINES.pondReaction, i), 5600);
+        ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.pondReaction, i), 5600);
       }
     }
     return note;
@@ -404,6 +450,7 @@ async function init() {
 
   function stopMicUI() {
     if (micDetector) micDetector.stop();
+    audio.setMusicDucked(world.state.giftOpen);
     if (ui) {
       ui.setMicActive(false);
       ui.setMicLevel(0);
@@ -427,7 +474,6 @@ async function init() {
     audio.playWhoosh();
     cat.reactToWind();
     syncCatMoodUI();
-    // Joyful warm room light swell back after candles go out (unhurried!)
     if (lightSwellTimer) clearTimeout(lightSwellTimer);
     world.setCeremonyDim(-0.20);
     decor.setDimFactor(-0.20);
@@ -436,7 +482,7 @@ async function init() {
       decor.setDimFactor(0.0);
     }, 3800);
 
-    const s = secretById.get('candles');
+    const s = getSecretById('candles');
     unlockSecret('candles');
     if (ui && s) ui.showWhisper(s.animalLabel, s.note, 6800);
     syncHud();
@@ -451,7 +497,7 @@ async function init() {
     cat.walkTo(world.catAnchorPoints.cake, 'EAT', CAKE_POS);
     cat.spawnHearts(6);
     syncCatMoodUI();
-    if (ui) ui.showWhisper('القطة', UI_TEXT.cakeCutWhisper, 6800);
+    if (ui) ui.showWhisper(loc.catName, loc.ui.cakeCutWhisper, 6800);
     syncHud();
   }
 
@@ -461,6 +507,7 @@ async function init() {
     giftMacroActive = false;
     world.setGiftOpen(false);
     audio.playMusicBox(false);
+    audio.setMusicDucked(false);
     currentVista = 5;
     overviewActive = false;
     world.setCeremonyDim(0.18);
@@ -478,7 +525,7 @@ async function init() {
     fireworks.launch();
     if (ui) {
       ui.setCutsceneActive(true);
-      ui.showWhisper('سماء ليلة ١/١', UI_TEXT.fireworksWhisper, 6800);
+      ui.showWhisper(loc.ui.fireworksLabel, loc.ui.fireworksWhisper, 6800);
     }
     syncHud();
     fireworksEndTimer = setTimeout(() => {
@@ -494,11 +541,12 @@ async function init() {
     giftMacroActive = true;
     world.setGiftOpen(true);
     if (instant) world.state.giftFactor = 1.0;
+    audio.setMusicDucked(true);
     audio.playMusicBox(true);
     audio.playLanternArp();
     applyVistaLimits(2, true);
     applyPose(GIFT_MACRO.pos, GIFT_MACRO.target, instant);
-    const mb = secretById.get('musicbox');
+    const mb = getSecretById('musicbox');
     unlockSecret('musicbox');
     if (ui && mb) ui.showWhisper(mb.animalLabel, mb.note, 6400);
     syncHud();
@@ -508,6 +556,7 @@ async function init() {
     giftMacroActive = false;
     world.setGiftOpen(false);
     audio.playMusicBox(false);
+    audio.setMusicDucked(false);
     setVista(2, false);
   }
 
@@ -517,9 +566,9 @@ async function init() {
     unlockSecret('envelope');
     if (ui) {
       ui.openNote({
-        badge: MAIN_LETTER.subtitle,
-        title: MAIN_LETTER.title,
-        body: MAIN_LETTER.body
+        badge: loc.mainLetter.subtitle,
+        title: loc.mainLetter.title,
+        body: loc.mainLetter.body
       });
     }
   }
@@ -527,11 +576,11 @@ async function init() {
   function triggerStarMapRitual() {
     rituals.triggerStarMap();
     audio.playLanternArp();
-    const s = secretById.get('starmap');
+    const s = getSecretById('starmap');
     unlockSecret('starmap');
     if (ui) {
       ui.setCutsceneActive(true);
-      ui.showWhisper(s ? s.animalLabel : 'طائر القمر', UI_TEXT.starMapRising, 7800);
+      ui.showWhisper(s ? s.animalLabel : loc.ui.birdLabel, loc.ui.starMapRising, 7800);
     }
     syncHud();
     if (starMapTimer) clearTimeout(starMapTimer);
@@ -545,15 +594,17 @@ async function init() {
   }
 
   function launchWishFlow({ text, mode }) {
-    const wishText = (text || '').trim() || DEFAULT_WISH;
+    const clean = (text || '').trim();
+    if (clean) lastUserWish = clean;
+    const wishText = clean || loc.defaultWish;
     const carrier = mode === 'crane' ? 'crane' : 'lantern';
     if (currentVista !== 5 && currentVista !== 6) setVista(5, false);
     rituals.launchWish({ text: wishText, mode: carrier, startPos: WISH_START });
     audio.playLanternArp();
     if (ui) {
       ui.showWhisper(
-        carrier === 'crane' ? UI_TEXT.carrierCrane : UI_TEXT.carrierLantern,
-        carrier === 'crane' ? UI_TEXT.wishLaunchedCrane : UI_TEXT.wishLaunchedLantern,
+        carrier === 'crane' ? loc.ui.carrierCrane : loc.ui.carrierLantern,
+        carrier === 'crane' ? loc.ui.wishLaunchedCrane : loc.ui.wishLaunchedLantern,
         5800
       );
     }
@@ -565,13 +616,12 @@ async function init() {
       setVista(6, false);
       cat.celebrate();
       syncCatMoodUI();
-      if (ui) ui.showWhisper('القطة', UI_TEXT.journalAllDone, 6200);
+      if (ui) ui.showWhisper(loc.catName, loc.ui.journalAllDone, 6200);
       return;
     }
-    if (ui) ui.showWhisper('القطة', next.hint, 6800);
+    if (ui) ui.showWhisper(loc.catName, next.hint, 6800);
     setVista(next.vistaIndex, false);
     _tmpAnchor.set(next.guideAnchor[0], next.guideAnchor[1], next.guideAnchor[2]);
-    // Keep paw trail on walkable floor
     const destAnchor =
       next.id === 'lotus' ? world.catAnchorPoints.pond :
       next.id === 'candles' ? world.catAnchorPoints.cake :
@@ -586,7 +636,7 @@ async function init() {
     cat.pet();
     audio.playChime(783.99);
     syncCatMoodUI();
-    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.pet, petCount++), 5800);
+    if (ui) ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.pet, petCount++), 5800);
   }
 
   function playCatFlow() {
@@ -594,14 +644,14 @@ async function init() {
     audio.playChime(698.46);
     if (dest) world.attractButterfliesToPoint(dest, 4.5);
     syncCatMoodUI();
-    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.play, playCount++), 5800);
+    if (ui) ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.play, playCount++), 5800);
   }
 
   function treatCatFlow() {
     cat.feedTreat();
     audio.playHeartChime();
     syncCatMoodUI();
-    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.treat, treatCount++), 5800);
+    if (ui) ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.treat, treatCount++), 5800);
   }
 
   micDetector = createMicBreathDetector({
@@ -612,14 +662,20 @@ async function init() {
     onBlowComplete: () => extinguishCandlesFlow(),
     onDenied: () => {
       stopMicUI();
-      if (ui) ui.showWhisper('القطة', UI_TEXT.micDenied, 5600);
+      if (ui) ui.showWhisper(loc.catName, loc.ui.micDenied, 5600);
     }
   });
 
   ui = createWorldUI({
+    onLanguageChange: (lang) => {
+      setLanguage(lang, true);
+      audio.playChime(659.25);
+    },
     onEnterWorld: () => {
       audio.enable();
       audio.playDramaticArrival();
+      audio.selectTrack('joy', true);
+      audio.duckMusic(-4.5, 1.6);
       audio.setSanctuaryAmbience(true);
       cat.preloadAudio();
       syncAudioIcon();
@@ -630,7 +686,7 @@ async function init() {
       syncCatMoodUI();
       setTimeout(() => {
         if (currentVista === 0 && !ui.isModalOpen()) {
-          ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.welcome, 0), 6800);
+          ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.welcome, 0), 6800);
         }
       }, 4200);
     },
@@ -645,7 +701,7 @@ async function init() {
       cat.addAffection(6);
       cat.spawnHearts(6);
       syncCatMoodUI();
-      ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.letterReaction, heartCount++), 5600);
+      ui.showWhisper(loc.catName, pickLine(loc.catMoodLines.letterReaction, heartCount++), 5600);
     },
     onQuickOpenGift: () => openGiftMacroFlow(false),
     onQuickOpenLetter: openEnvelopeQuickFlow,
@@ -654,14 +710,18 @@ async function init() {
       audio.playMeteorWish();
       cat.setMood('awed');
       syncCatMoodUI();
-      ui.showWhisper('شهاب ١/١', pickLine(CAT_MOOD_LINES.meteorReaction, meteorSummonCount++), 6200);
+      ui.showWhisper(loc.meteorLabel, pickLine(loc.catMoodLines.meteorReaction, meteorSummonCount++), 6200);
     },
     onBlowMic: async () => {
       if (!world.state.candlesLit) return;
       if (micDetector.isActive()) { stopMicUI(); return; }
+      audio.setMusicDucked(true);
       ui.setMicActive(true);
       const ok = await micDetector.start();
-      if (!ok) ui.setMicActive(false);
+      if (!ok) {
+        ui.setMicActive(false);
+        audio.setMusicDucked(world.state.giftOpen);
+      }
     },
     onBlowTap: extinguishCandlesFlow,
     onCutCake: cutCakeFlow,
@@ -676,11 +736,11 @@ async function init() {
     onOpenWish: () => ui.openWishDrawer(),
     onLaunchWish: launchWishFlow,
     onSwitchMelody: () => {
-      const next = (audio.getMusicBoxMelody() + 1) % MELODY_NAMES.length;
+      const next = (audio.getMusicBoxMelody() + 1) % loc.melodies.length;
       audio.setMusicBoxMelody(next);
       world.cycleMusicBoxSpin();
       ui.setGiftBarVisible(true, next);
-      ui.showWhisper('صندوق الموسيقى', `${UI_TEXT.melodyChangedPrefix}${MELODY_NAMES[next]}`, 4200);
+      ui.showWhisper(loc.ui.musicBoxLabel, `${loc.ui.melodyChangedPrefix}${loc.melodies[next]}`, 4200);
     },
     onCloseGift: closeGiftFlow,
     onOpenSecretFromJournal: (secret) => {
@@ -690,21 +750,41 @@ async function init() {
         ui.openNote({
           badge: secret.animalLabel,
           title: secret.title,
-          body: secret.id === 'envelope' ? MAIN_LETTER.body : secret.note
+          body: secret.id === 'envelope' ? loc.mainLetter.body : secret.note
         });
       } else {
         ui.showWhisper(secret.animalLabel, secret.hint, 6800);
       }
     },
-    onOpenStarMap: triggerStarMapRitual
+    onOpenStarMap: triggerStarMapRitual,
+    onSelectTrack: (trackId) => {
+      audio.selectTrack(trackId, true);
+      syncAudioIcon();
+    },
+    onToggleMusicPlay: () => {
+      audio.toggleMusicPlay();
+      syncAudioIcon();
+    },
+    onPrevTrack: () => {
+      audio.prevTrack();
+      syncAudioIcon();
+    },
+    onNextTrack: () => {
+      audio.nextTrack();
+      syncAudioIcon();
+    },
+    onSaveKeepsake: () => {
+      saveKeepsakeFlow().catch(() => {});
+    }
   });
 
   ui.setJournalProvider(() => ({
-    secrets: TREASURE_SECRETS,
+    secrets: loc.secrets,
     discovered,
     nextSecret: getNextSecret()
   }));
-  syncGuideFirefly();
+  setLanguage(currentLang, false);
+  ui.syncMusicState(audio.getMusicState());
 
   controls.addEventListener('start', () => {
     glideActive = false;
@@ -734,10 +814,6 @@ async function init() {
     overviewBtn.setAttribute('aria-pressed', String(overviewActive));
 
     const isCakeContext = !overviewActive && currentVista === 3;
-    contextBtn.dataset.mode = isCakeContext ? 'candles' : 'lantern';
-    contextBtn.setAttribute('aria-label', isCakeContext ? 'إطفاء أو إشعال الشموع' : 'إطلاق أمنية للسماء');
-    contextBtn.classList.toggle('is-candles-out', isCakeContext && !world.state.candlesLit);
-
     if (ui) {
       ui.setTableBarVisible(!overviewActive && currentVista === 2 && !giftMacroActive);
       ui.setSanctuaryBarVisible(!overviewActive && currentVista === 6 && !giftMacroActive);
@@ -758,6 +834,7 @@ async function init() {
       giftMacroActive = false;
       world.setGiftOpen(false);
       audio.playMusicBox(false);
+      audio.setMusicDucked(false);
     }
     if (currentVista !== 3) stopMicUI();
     if (currentVista !== 4) rituals.finishRisingPaper();
@@ -791,7 +868,7 @@ async function init() {
       cat.cozyRest(ap.sanctuary, MOON_VIEW);
       syncCatMoodUI();
       if (!instant && ui && !ui.isWelcomeOpen()) {
-        ui.showWhisper('الجلسة تحت القمر', UI_TEXT.sanctuaryWhisper, 7000);
+        ui.showWhisper(loc.ui.sanctuaryTitle, loc.ui.sanctuaryWhisper, 7000);
       }
     }
 
@@ -900,21 +977,6 @@ async function init() {
     syncAudioIcon();
   });
 
-  contextBtn.addEventListener('click', () => {
-    if (!overviewActive && currentVista === 3) {
-      if (world.state.candlesLit) extinguishCandlesFlow();
-      else {
-        world.relightCandles();
-        world.resetCakeCut();
-        audio.playChime(659.25);
-        syncDimForState();
-        syncHud();
-      }
-    } else {
-      ui.openWishDrawer();
-    }
-  });
-
   // Tap vs Orbit raycasting
   let pDown = null;
   function updateNdc(clientX, clientY) {
@@ -972,29 +1034,29 @@ async function init() {
       } else if (kind === 'bird') {
         companions.hopBird();
         audio.playBirdChirp();
-        const sm = secretById.get('starmap');
+        const sm = getSecretById('starmap');
         if (!discovered.has('starmap') && sm) ui.showWhisper(sm.animalLabel, sm.hint, 6400);
-        else ui.showWhisper('طائر القمر', UI_TEXT.birdWishHint, 6000);
+        else ui.showWhisper(loc.ui.birdLabel, loc.ui.birdWishHint, 6000);
       } else if (kind === 'envelope') {
         const opened = world.toggleEnvelope();
         audio.playChime(587.33);
         if (opened) {
           unlockSecret('envelope');
           ui.openNote({
-            badge: MAIN_LETTER.subtitle,
-            title: MAIN_LETTER.title,
-            body: MAIN_LETTER.body
+            badge: loc.mainLetter.subtitle,
+            title: loc.mainLetter.title,
+            body: loc.mainLetter.body
           });
         }
       } else if (kind === 'jar') {
         world.triggerJar();
         audio.playChime(783.99);
-        const note = JAR_NOTES[jarIdx % JAR_NOTES.length];
+        const note = loc.jarNotes[jarIdx % loc.jarNotes.length];
         jarIdx++;
         unlockSecret('jar');
         ui.openNote({
-          badge: 'جرة اليراعات',
-          title: 'رسالة دافئة',
+          badge: loc.jarBadge,
+          title: loc.jarTitle,
           body: note
         });
       } else if (kind === 'gift') {
@@ -1006,7 +1068,7 @@ async function init() {
         const bIdx = Number(hit.object.userData.idx) || 0;
         world.nudgeBalloon(bIdx);
         audio.playChime(523.25 + (bIdx % 4) * 55);
-        ui.showWhisper('رسالة البالون', BALLOON_NOTES[bIdx % BALLOON_NOTES.length], 5800);
+        ui.showWhisper(loc.balloonLabel, loc.balloonNotes[bIdx % loc.balloonNotes.length], 5800);
       } else if (kind === 'lotus') {
         world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
@@ -1016,20 +1078,20 @@ async function init() {
         world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
         audio.playChime(392.0);
-        ui.showWhisper('سمكات الكوي', UI_TEXT.pondWhisper, 5400);
+        ui.showWhisper(loc.ui.koiLabel, loc.ui.pondWhisper, 5400);
       } else if (kind === 'butterfly') {
         world.flutterButterfly(hit.object.userData.idx);
         audio.playButterflyFlutter();
         cat.addAffection(2);
         syncCatMoodUI();
-        ui.showWhisper('الفراشة', BUTTERFLY_WHISPERS[bfWhisperIdx++ % BUTTERFLY_WHISPERS.length], 5400);
+        ui.showWhisper(loc.butterflyLabel, loc.butterflyWhispers[bfWhisperIdx++ % loc.butterflyWhispers.length], 5400);
       } else if (kind === 'meteor') {
         if (rituals.catchMeteor(hit.object.userData.idx)) {
           audio.playMeteorWish();
           cat.setMood('awed');
           cat.addAffection(3);
           syncCatMoodUI();
-          ui.showWhisper('شهاب ١/١', SHOOTING_STAR_WISHES[meteorWishIdx++ % SHOOTING_STAR_WISHES.length], 6400);
+          ui.showWhisper(loc.meteorLabel, loc.shootingStarWishes[meteorWishIdx++ % loc.shootingStarWishes.length], 6400);
         }
       }
       return;
@@ -1208,11 +1270,29 @@ async function init() {
       applyVistaLimits(4, true);
       applyPose(STARMAP_SKY.pos, STARMAP_SKY.target, true);
     },
-    launchWish: (text = DEFAULT_WISH, mode = 'lantern') => launchWishFlow({ text, mode }),
+    setLang: (lang) => setLanguage(lang, false),
+    openMusicDrawer: () => ui.openMusicDrawer(),
+    closeMusicDrawer: () => ui.closeMusicDrawer(),
+    selectTrack: (id, autoPlay = true) => {
+      audio.selectTrack(id, autoPlay);
+      syncAudioIcon();
+    },
+    getMusicState: () => audio.getMusicState(),
+    renderKeepsakePreview: (opts = {}) =>
+      renderKeepsakeCard({
+        lang: opts.lang || currentLang,
+        wishText: opts.wishText || lastUserWish || loc.defaultWish,
+        discoveredCount: opts.discoveredCount ?? discovered.size,
+        totalSecrets: loc.secrets.length,
+        presetId: opts.presetId || world.state.presetId
+      }).toDataURL('image/png'),
+    launchWish: (text = loc.defaultWish, mode = 'lantern') => launchWishFlow({ text, mode }),
     openAllProps: () => world.openAllProps(),
     followCat: () => followCatFlow(),
     getPresets: () => [...PRESET_ORDER],
     getStats: () => ({
+      lang: currentLang,
+      music: audio.getMusicState(),
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,

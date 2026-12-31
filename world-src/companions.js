@@ -4,7 +4,7 @@ import { createKoiScaleTexture } from './textures.js';
 
 const POND_CENTER = new THREE.Vector3(-3.2, -0.035, 8.9);
 const PERCHES = [
-  new THREE.Vector3(1.48, 0.72, 8.60),   // 0: Garden foreground bollard lantern cap
+  new THREE.Vector3(-1.48, 0.72, 6.00),  // 0: Garden left bollard lantern cap (visible on arrival!)
   new THREE.Vector3(-0.72, 1.15, -7.85), // 1: Terrace foreground balustrade
   new THREE.Vector3(-0.88, 1.52, -16.80) // 2: Moonlit Sanctuary rose-vine arch
 ];

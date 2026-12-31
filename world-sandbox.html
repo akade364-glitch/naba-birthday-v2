@@ -3,12 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="ليلة هادئة تحت القمر أُعدّت لنبأ في ١/١/٢٠٢٧" />
+  <meta name="theme-color" content="#090b12" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ليلة ١/١ — نبأ" />
+  <meta property="og:description" content="ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ." />
   <title>ليلة ١/١ — نبأ</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090b12'/%3E%3Cpath d='M21 20.5a8 8 0 1 1-9.5-9.5 6.4 6.4 0 0 0 9.5 9.5z' fill='%23E5B973'/%3E%3Ccircle cx='21' cy='10' r='1.6' fill='%23FFF4DC'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -129,13 +134,44 @@
       z-index: 1;
       width: min(92vw, 376px);
       text-align: center;
-      padding: 40px 26px 32px;
+      padding: 26px 26px 30px;
       border-radius: 30px;
       border: 1px solid rgba(244, 211, 140, 0.34);
       background: linear-gradient(168deg, rgba(28, 23, 38, 0.76), rgba(10, 12, 21, 0.88));
       box-shadow: 0 32px 90px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 244, 220, 0.16);
     }
+    .lang-pills {
+      display: flex;
+      width: fit-content;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 auto 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 211, 140, 0.28);
+      background: rgba(10, 12, 21, 0.62);
+    }
+    .lang-pill {
+      min-height: 36px;
+      min-width: 66px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(250, 240, 222, 0.76);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+    }
+    .lang-pill.is-active {
+      background: rgba(229, 185, 115, 0.34);
+      border-color: rgba(244, 211, 140, 0.76);
+      color: #fff8ec;
+    }
     .welcome-moon-mark {
+      display: block;
       width: 44px;
       height: 44px;
       margin: 0 auto 14px;
@@ -163,6 +199,11 @@
       font-weight: 700;
       color: #fff6e5;
       text-shadow: 0 0 28px rgba(244, 211, 140, 0.34);
+    }
+    [dir="ltr"] .welcome-title,
+    [dir="ltr"] .welcome-subtitle,
+    [dir="ltr"] .modal-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
     }
     .welcome-subtitle {
       margin: 0 0 8px;
@@ -252,18 +293,18 @@
     .mood-dock {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
-      inset-inline-start: calc(14px + env(safe-area-inset-left));
+      inset-inline-start: calc(12px + env(safe-area-inset-left));
       z-index: 10;
       display: flex;
       align-items: center;
-      gap: 1px;
+      gap: 0;
       padding: 3px;
       border-radius: 999px;
       transition: opacity 0.35s ease;
     }
     .mood-dot-btn {
-      width: 34px;
-      height: 36px;
+      width: 30px;
+      height: 32px;
       border-radius: 999px;
       border: 0;
       background: transparent;
@@ -273,8 +314,8 @@
       cursor: pointer;
     }
     .mood-swatch {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: var(--swatch);
       box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.22);
@@ -292,9 +333,9 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 10;
-      height: 44px;
-      min-width: 72px;
-      padding: 0 14px;
+      height: 40px;
+      min-width: 68px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid rgba(242, 206, 138, 0.30);
       background: rgba(16, 18, 28, 0.50);
@@ -302,9 +343,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(14px) saturate(135%);
@@ -321,25 +362,35 @@
       stroke-width: 1.8;
     }
 
-    /* Top-end: audio + contextual action */
+    /* Top-end: compact 3-button cluster (language + music + audio) */
     .top-actions {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
-      inset-inline-end: calc(14px + env(safe-area-inset-right));
+      inset-inline-end: calc(12px + env(safe-area-inset-right));
       z-index: 10;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       transition: opacity 0.35s ease;
+    }
+    .top-actions .hud-btn {
+      width: 40px;
+      height: 40px;
+    }
+    #btn-lang {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    #btn-music.is-playing {
+      border-color: rgba(242, 206, 138, 0.65);
+      background: rgba(242, 206, 138, 0.18);
+      color: #fff6e6;
     }
     #btn-audio .icon-sound-on { display: none; }
     #btn-audio.is-active .icon-sound-on { display: block; }
     #btn-audio.is-active .icon-sound-off { display: none; }
-    #btn-context .icon-lantern { display: block; }
-    #btn-context .icon-flame { display: none; }
-    #btn-context[data-mode="candles"] .icon-lantern { display: none; }
-    #btn-context[data-mode="candles"] .icon-flame { display: block; }
-    #btn-context.is-candles-out { opacity: 0.62; }
 
     /* Transient animal-guided whisper pill */
     #animal-whisper {
@@ -494,6 +545,9 @@
       pointer-events: none;
       transition: transform 0.08s linear;
     }
+    [dir="ltr"] #mic-level-fill {
+      transform-origin: left center;
+    }
     #btn-mic-blow > *:not(#mic-level-fill) {
       position: relative;
       z-index: 1;
@@ -524,11 +578,15 @@
       color: #fff2f5;
     }
     .note-heart-btn.is-liked svg {
+      transform: scale(1.10);
+    }
+    .note-heart-btn.is-liked svg,
+    .note-heart-btn.is-liked svg path {
       fill: #f08ca4;
-      transform: scale(1.12);
+      stroke: #f08ca4;
     }
 
-    /* Bottom-center: 7 Compact Single-Row Arabic Stations */
+    /* Bottom-center: 7 Compact Single-Row Stations (fits 390px in ar/ckb/en) */
     .vista-dock {
       position: fixed;
       bottom: calc(16px + env(safe-area-inset-bottom));
@@ -548,7 +606,7 @@
     .vista-dock::-webkit-scrollbar { display: none; }
     .station-btn {
       min-height: 40px;
-      padding: 0 7px;
+      padding: 0 6.5px;
       border: 1px solid transparent;
       border-radius: 999px;
       background: transparent;
@@ -560,6 +618,10 @@
       flex-shrink: 0;
       cursor: pointer;
       transition: color 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+    [dir="ltr"] .station-btn {
+      font-size: 10.5px;
+      padding: 0 6px;
     }
     .station-btn.is-active {
       color: #fff6e6;
@@ -640,11 +702,11 @@
     }
 
     .modal-card {
-      max-height: min(76dvh, 560px);
+      max-height: min(84dvh, 660px);
       overflow-y: auto;
       padding: 22px 20px 18px;
       border-radius: 24px;
-      text-align: right;
+      text-align: start;
       border: 1px solid rgba(242, 206, 138, 0.28);
       background: linear-gradient(165deg, rgba(24, 22, 34, 0.92), rgba(14, 15, 24, 0.95));
       box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
@@ -668,9 +730,9 @@
       color: #fff3da;
     }
     .modal-body {
-      margin: 0 0 18px;
-      font-size: 15.5px;
-      line-height: 1.85;
+      margin: 0 0 16px;
+      font-size: 14.5px;
+      line-height: 1.72;
       color: rgba(252, 246, 236, 0.92);
       white-space: pre-line;
     }
@@ -709,7 +771,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      text-align: right;
+      text-align: start;
       cursor: pointer;
     }
     .journal-item.is-found {
@@ -718,6 +780,106 @@
     }
     .journal-item-title { font-size: 14px; font-weight: 600; }
     .journal-item-status { font-size: 12px; color: #f3ce85; white-space: nowrap; }
+
+    /* Music Playlist Drawer */
+    dialog#music-drawer {
+      margin: calc(64px + env(safe-area-inset-top)) auto auto;
+    }
+    #music-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .track-row {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 246, 230, 0.14);
+      background: rgba(255, 246, 230, 0.05);
+      color: rgba(252, 246, 236, 0.90);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: start;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .track-row.is-active {
+      border-color: rgba(242, 206, 138, 0.62);
+      background: rgba(229, 185, 115, 0.18);
+      color: #fff8ec;
+    }
+    .track-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .track-tag {
+      font-size: 11.5px;
+      color: rgba(244, 211, 140, 0.84);
+    }
+    .track-state {
+      font-size: 11.5px;
+      color: #f3ce85;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .music-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .music-ctrl-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 230, 0.18);
+      background: rgba(255, 246, 230, 0.08);
+      color: #fcf5e8;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .music-ctrl-btn.is-primary {
+      min-width: 118px;
+      background: rgba(229, 185, 115, 0.24);
+      border-color: rgba(242, 206, 138, 0.56);
+    }
+    .music-ctrl-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    [dir="ltr"] #btn-music-prev svg,
+    [dir="ltr"] #btn-music-next svg {
+      transform: scaleX(-1);
+    }
+    .context-bar.is-sanctuary .pill-btn {
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
 
     #wish-input {
       width: 100%;
@@ -781,20 +943,25 @@
   <!-- Theatrical Secret-Preserving Welcome Curtain -->
   <div id="welcome-gate">
     <div class="welcome-card">
+      <div class="lang-pills welcome-beat welcome-beat-1" role="group" aria-label="Language">
+        <button class="lang-pill is-active" type="button" data-lang="ar" aria-pressed="true">العربية</button>
+        <button class="lang-pill" type="button" data-lang="ckb" aria-pressed="false">کوردی</button>
+        <button class="lang-pill" type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
       <svg class="welcome-moon-mark welcome-beat welcome-beat-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
         <path d="M20 14.5A8 8 0 1 1 9.5 4a6.2 6.2 0 0 0 10.5 10.5z" fill="rgba(244,211,140,0.18)" />
         <path d="M18.5 5.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="currentColor" stroke="none" />
       </svg>
-      <p class="welcome-date welcome-beat welcome-beat-1">ليلة ١ / ١ / ٢٠٢٧</p>
-      <p class="welcome-prelude welcome-beat welcome-beat-2">حين تهدأ الدنيا عند منتصف الليل…</p>
-      <h1 class="welcome-title welcome-beat welcome-beat-3">نبأ</h1>
-      <p class="welcome-subtitle welcome-beat welcome-beat-3">ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ</p>
-      <p class="welcome-whisper welcome-beat welcome-beat-4">لا تتعجلي… خذي نفساً هادئاً، فكل خطوةٍ هنا تحمل لكِ شعوراً مختلفاً.</p>
+      <p id="welcome-date" class="welcome-date welcome-beat welcome-beat-1">ليلة ١ / ١ / ٢٠٢٧</p>
+      <p id="welcome-prelude" class="welcome-prelude welcome-beat welcome-beat-2">حين تهدأ الدنيا عند منتصف الليل…</p>
+      <h1 id="welcome-greeting" class="welcome-title welcome-beat welcome-beat-3">نبأ</h1>
+      <p id="welcome-subtitle" class="welcome-subtitle welcome-beat welcome-beat-3">ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ</p>
+      <p id="welcome-whisper" class="welcome-whisper welcome-beat welcome-beat-4">لا تتعجلي… خذي نفساً هادئاً، فكل خطوةٍ هنا تحمل لكِ شعوراً مختلفاً.</p>
       <button id="btn-enter-world" class="welcome-beat welcome-beat-4" type="button" data-ready="false" disabled>تُضاء النجوم الآن…</button>
     </div>
   </div>
 
-  <div class="mood-dock hud-glass" role="group" aria-label="الأجواء">
+  <div id="mood-dock" class="mood-dock hud-glass" role="group" aria-label="الأجواء">
     <button class="mood-dot-btn is-active" type="button" data-preset="orangery" aria-label="الحديقة الذهبية" aria-pressed="true">
       <span class="mood-swatch" style="--swatch:#E5B973"></span>
     </button>
@@ -814,14 +981,14 @@
   </button>
 
   <div class="top-actions">
-    <button id="btn-context" class="hud-btn" type="button" data-mode="lantern" aria-label="إطلاق أمنية">
-      <svg class="icon-lantern" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M8 6h8l2 5-1.5 7h-9L6 11l2-5z" />
-        <path d="M9.5 18.5v2h5v-2" />
-        <path d="M12 11.5v3" />
-      </svg>
-      <svg class="icon-flame" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3c2.5 3.6 5 6.4 5 10a5 5 0 1 1-10 0c0-2.2 1.2-4.2 2.4-5.7.2 1.7 1.1 2.7 1.9 2.9-.3-2.5.1-4.8.7-7.2z" />
+    <button id="btn-lang" class="hud-btn" type="button" aria-label="تغيير اللغة">
+      <span id="btn-lang-label">ع</span>
+    </button>
+    <button id="btn-music" class="hud-btn" type="button" aria-label="فتح قائمة الأغاني" aria-haspopup="dialog" aria-controls="music-drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
       </svg>
     </button>
     <button id="btn-audio" class="hud-btn" type="button" aria-label="تشغيل أو كتم الصوت" aria-pressed="false">
@@ -871,31 +1038,35 @@
   </button>
 
   <div id="cat-bar" class="context-bar hud-glass" hidden role="group" aria-label="رفيقتك القطة">
-    <button id="btn-cat-pet" class="pill-btn is-primary" type="button"><span>دلّليها</span></button>
-    <button id="btn-cat-play" class="pill-btn" type="button"><span>العبي معها</span></button>
-    <button id="btn-cat-treat" class="pill-btn" type="button"><span>حلوى</span></button>
-    <button id="btn-cat-guide" class="pill-btn" type="button"><span>دلّيني</span></button>
+    <button id="btn-cat-pet" class="pill-btn is-primary" type="button"><span id="cat-pet-label">دلّليها</span></button>
+    <button id="btn-cat-play" class="pill-btn" type="button"><span id="cat-play-label">العبي معها</span></button>
+    <button id="btn-cat-treat" class="pill-btn" type="button"><span id="cat-treat-label">حلوى</span></button>
+    <button id="btn-cat-guide" class="pill-btn" type="button"><span id="cat-guide-label">دلّيني</span></button>
   </div>
 
   <!-- Contextual action bars -->
   <div id="table-bar" class="context-bar hud-glass" hidden>
     <button id="btn-quick-gift" class="pill-btn is-primary" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" /><path d="M12 8v13" /></svg>
-      <span>صندوق الهدية</span>
+      <span id="quick-gift-label">صندوق الهدية</span>
     </button>
     <button id="btn-quick-letter" class="pill-btn" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
-      <span>الرسالة المختومة</span>
+      <span id="quick-letter-label">الرسالة المختومة</span>
     </button>
   </div>
 
-  <div id="sanctuary-bar" class="context-bar hud-glass" hidden>
+  <div id="sanctuary-bar" class="context-bar hud-glass is-sanctuary" hidden>
     <button id="btn-summon-meteor" class="pill-btn is-primary" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
-      <span>تمنّي مع شهاب</span>
+      <span id="sanctuary-meteor-label">تمنّي مع شهاب</span>
     </button>
     <button id="btn-sanctuary-wish" class="pill-btn" type="button">
-      <span>اكتبي أمنية</span>
+      <span id="sanctuary-wish-label">اكتبي أمنية</span>
+    </button>
+    <button id="btn-sanctuary-keepsake" class="pill-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+      <span id="sanctuary-keepsake-label">بطاقة ذكرى</span>
     </button>
   </div>
 
@@ -907,21 +1078,21 @@
     </button>
     <button id="btn-tap-blow" class="pill-btn" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 14.6A6 6 0 0 1 12 4c2.4 2.4 5 5.4 5 9a5 5 0 0 1-1.6 3.7" /><path d="M4 20L20 4" /></svg>
-      <span>أطفئي باللمس</span>
+      <span id="tap-blow-label">أطفئي باللمس</span>
     </button>
   </div>
 
   <div id="cake-cut-bar" class="context-bar hud-glass" hidden>
     <button id="btn-cut-cake" class="pill-btn is-primary" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-11 8 11H4z" /><path d="M4 19h16" /></svg>
-      <span>اقطعي الكعكة</span>
+      <span id="cut-cake-label">اقطعي الكعكة</span>
     </button>
     <button id="btn-cut-fireworks" class="pill-btn" type="button" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>
-      <span>ألعاب نارية</span>
+      <span id="cut-fireworks-label">ألعاب نارية</span>
     </button>
     <button id="btn-relight" class="pill-btn" type="button">
-      <span>إشعال</span>
+      <span id="relight-label">إشعال</span>
     </button>
   </div>
 
@@ -931,7 +1102,7 @@
       <span id="melody-label">تبديل اللحن</span>
     </button>
     <button id="btn-close-gift" class="pill-btn" type="button">
-      <span>إغلاق العلبة</span>
+      <span id="close-gift-label">إغلاق العلبة</span>
     </button>
   </div>
 
@@ -945,21 +1116,42 @@
   <div id="fireworks-bar" class="context-bar hud-glass" hidden>
     <button id="btn-launch-fireworks" class="pill-btn is-primary" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
-      <span>أطلقي الألعاب النارية</span>
+      <span id="launch-fireworks-label">أطلقي الألعاب النارية</span>
     </button>
     <button id="btn-open-wish" class="pill-btn" type="button">
-      <span>اكتبي أمنية</span>
+      <span id="open-wish-label">اكتبي أمنية</span>
     </button>
   </div>
 
   <!-- Native <dialog> Modals (Modern Web Guidance) -->
+  <dialog id="music-drawer" class="world-dialog" closedby="any" aria-labelledby="music-heading">
+    <div class="modal-card">
+      <h1 id="music-heading" class="modal-title">قائمة الأغاني والألحان</h1>
+      <div id="music-track-list" role="listbox" aria-label="قائمة الأغاني والألحان"></div>
+      <div class="music-controls">
+        <button id="btn-music-prev" class="music-ctrl-btn" type="button" aria-label="السابق">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7V5z" /><line x1="19" y1="5" x2="19" y2="19" /></svg>
+        </button>
+        <button id="btn-music-play" class="music-ctrl-btn is-primary" type="button">
+          <span id="music-play-label">تشغيل</span>
+        </button>
+        <button id="btn-music-next" class="music-ctrl-btn" type="button" aria-label="التالي">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5l-10 7 10 7V5z" /><line x1="5" y1="5" x2="5" y2="19" /></svg>
+        </button>
+      </div>
+      <form method="dialog" class="modal-footer">
+        <button id="music-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+      </form>
+    </div>
+  </dialog>
+
   <dialog id="wish-drawer" class="world-dialog" closedby="any" aria-labelledby="wish-heading">
     <div class="modal-card">
       <h1 id="wish-heading" class="modal-title">اكتبي أمنيتكِ لليلة ١/١</h1>
       <input id="wish-input" type="text" maxlength="88" placeholder="اكتبي أمنيتكِ لليلة ١/١…" autocomplete="off" autofocus />
-      <div class="carrier-row" role="group" aria-label="وسيلة حمل الأمنية">
-        <button class="carrier-btn is-active" type="button" data-carrier="lantern" aria-pressed="true">فانوس سماوي</button>
-        <button class="carrier-btn" type="button" data-carrier="crane" aria-pressed="false">طائر ورقي مضيء</button>
+      <div id="carrier-row" class="carrier-row" role="group" aria-label="وسيلة حمل الأمنية">
+        <button id="carrier-lantern-btn" class="carrier-btn is-active" type="button" data-carrier="lantern" aria-pressed="true">فانوس سماوي</button>
+        <button id="carrier-crane-btn" class="carrier-btn" type="button" data-carrier="crane" aria-pressed="false">طائر ورقي مضيء</button>
       </div>
       <div class="wish-actions">
         <button id="wish-submit" class="pill-btn is-primary" type="button">أطلقي للسماء</button>
@@ -991,14 +1183,20 @@
     <div class="modal-card">
       <h1 id="journal-heading" class="modal-title">أسرار ليلة ١/١</h1>
       <div id="journal-list"></div>
-      <form method="dialog" class="modal-footer">
-        <button id="journal-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
-      </form>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <button id="btn-keepsake-journal" class="pill-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span id="keepsake-journal-label">بطاقة ذكرى</span>
+        </button>
+        <form method="dialog" style="margin:0;">
+          <button id="journal-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+        </form>
+      </div>
     </div>
   </dialog>
 
   <!-- 7 Compact Single-Row Stations -->
-  <nav class="vista-dock hud-glass" aria-label="المحطات">
+  <nav id="vista-dock" class="vista-dock hud-glass" aria-label="المحطات">
     <button class="station-btn is-active" type="button" data-vista="0" aria-pressed="true">الحديقة</button>
     <button class="station-btn" type="button" data-vista="1" aria-pressed="false">البركة</button>
     <button class="station-btn" type="button" data-vista="2" aria-pressed="false">الطاولة</button>

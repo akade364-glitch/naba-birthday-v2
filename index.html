@@ -2,505 +2,1214 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="بطاقة معايدة ليلة ١/١ لنبأ — رسالة دافئة، كعكة بشموع حقيقية، وحقل توليب مضيء تحت القمر." />
-  <title>هدية نبأ — ١/١</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23040b1a'/%3E%3Cpath d='M16 26v-9' stroke='%232b6e63' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 18c-4.5-1-6.5-6-3-11 2 2 2 2 3 4 1-2 1-2 3-4 3.5 5 1.5 10-3 11Z' fill='%236ec6ff'/%3E%3C/svg%3E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="ليلة هادئة تحت القمر أُعدّت لنبأ في ١/١/٢٠٢٧" />
+  <meta name="theme-color" content="#090b12" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ليلة ١/١ — نبأ" />
+  <meta property="og:description" content="ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ." />
+  <title>ليلة ١/١ — نبأ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090b12'/%3E%3Cpath d='M21 20.5a8 8 0 1 1-9.5-9.5 6.4 6.4 0 0 0 9.5 9.5z' fill='%23E5B973'/%3E%3Ccircle cx='21' cy='10' r='1.6' fill='%23FFF4DC'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Readex+Pro:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b12;
+      font-family: "Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, -apple-system, sans-serif;
+      color: rgba(252, 246, 236, 0.94);
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100dvw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+    #world-canvas:active { cursor: grabbing; }
+
+    .hud-glass {
+      background: rgba(16, 18, 28, 0.50);
+      border: 1px solid rgba(255, 246, 230, 0.17);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.34);
+    }
+
+    .hud-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 230, 0.14);
+      background: rgba(16, 18, 28, 0.48);
+      color: rgba(250, 244, 234, 0.90);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease, opacity 0.22s ease;
+    }
+
+    .hud-btn:active { transform: scale(0.92); }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid rgba(242, 206, 138, 0.92);
+      outline-offset: 2px;
+    }
+    .hud-btn.is-active {
+      border-color: rgba(242, 206, 138, 0.65);
+      background: rgba(242, 206, 138, 0.19);
+      color: #fff6e6;
+    }
+    .hud-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Theatrical Secret-Preserving Welcome Curtain (renders instantly at 0ms) */
+    #welcome-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 34%, rgba(44, 34, 52, 0.72) 0%, rgba(12, 12, 22, 0.94) 68%, rgba(6, 7, 13, 0.98) 100%);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), display 1.15s;
+      transition-behavior: allow-discrete;
+    }
+    #welcome-gate::before {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 14% 22%, rgba(255, 240, 200, 0.72), transparent 65%),
+        radial-gradient(1.4px 1.4px at 78% 18%, rgba(244, 211, 140, 0.65), transparent 65%),
+        radial-gradient(2px 2px at 62% 76%, rgba(255, 232, 188, 0.56), transparent 65%),
+        radial-gradient(1.5px 1.5px at 26% 72%, rgba(232, 178, 192, 0.55), transparent 65%),
+        radial-gradient(1.2px 1.2px at 88% 58%, rgba(255, 244, 222, 0.62), transparent 65%),
+        radial-gradient(1.8px 1.8px at 42% 12%, rgba(244, 211, 140, 0.52), transparent 65%),
+        radial-gradient(1.3px 1.3px at 10% 52%, rgba(255, 244, 222, 0.50), transparent 65%),
+        radial-gradient(1.5px 1.5px at 52% 88%, rgba(244, 211, 140, 0.48), transparent 65%);
+      opacity: 0.78;
+    }
+    #welcome-gate.is-leaving {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+    .welcome-card {
+      position: relative;
+      z-index: 1;
+      width: min(92vw, 376px);
+      text-align: center;
+      padding: 26px 26px 30px;
+      border-radius: 30px;
+      border: 1px solid rgba(244, 211, 140, 0.34);
+      background: linear-gradient(168deg, rgba(28, 23, 38, 0.76), rgba(10, 12, 21, 0.88));
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 244, 220, 0.16);
+    }
+    .lang-pills {
+      display: flex;
+      width: fit-content;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 auto 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 211, 140, 0.28);
+      background: rgba(10, 12, 21, 0.62);
+    }
+    .lang-pill {
+      min-height: 36px;
+      min-width: 66px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(250, 240, 222, 0.76);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+    }
+    .lang-pill.is-active {
+      background: rgba(229, 185, 115, 0.34);
+      border-color: rgba(244, 211, 140, 0.76);
+      color: #fff8ec;
+    }
+    .welcome-moon-mark {
+      display: block;
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      color: #f4d38c;
+      filter: drop-shadow(0 0 14px rgba(244, 211, 140, 0.38));
+    }
+    .welcome-date {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(244, 211, 140, 0.90);
+      letter-spacing: 0.04em;
+    }
+    .welcome-prelude {
+      margin: 0 0 8px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(250, 238, 220, 0.78);
+    }
+    .welcome-title {
+      margin: 0 0 10px;
+      font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+      font-size: 46px;
+      line-height: 1.22;
+      font-weight: 700;
+      color: #fff6e5;
+      text-shadow: 0 0 28px rgba(244, 211, 140, 0.34);
+    }
+    [dir="ltr"] .welcome-title,
+    [dir="ltr"] .welcome-subtitle,
+    [dir="ltr"] .modal-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+    }
+    .welcome-subtitle {
+      margin: 0 0 8px;
+      font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+      font-size: 18px;
+      line-height: 1.5;
+      color: rgba(255, 232, 198, 0.94);
+    }
+    .welcome-whisper {
+      margin: 0 0 28px;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: rgba(244, 235, 222, 0.74);
+    }
+    #btn-enter-world {
+      min-height: 50px;
+      min-width: 210px;
+      padding: 0 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 211, 140, 0.45);
+      background: rgba(229, 185, 115, 0.14);
+      color: rgba(255, 246, 226, 0.80);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: progress;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 250, 240, 0.22);
+      transition: transform 0.2s ease, background 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+    }
+    #btn-enter-world[data-ready="true"] {
+      cursor: pointer;
+      color: #fff8ec;
+      border-color: rgba(244, 211, 140, 0.86);
+      background: linear-gradient(135deg, rgba(229, 185, 115, 0.38), rgba(212, 138, 155, 0.30));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 0 26px rgba(244, 211, 140, 0.22), inset 0 1px 0 rgba(255, 250, 240, 0.34);
+    }
+    #btn-enter-world[data-ready="true"]:active { transform: scale(0.95); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #welcome-gate::before {
+        animation: star-drift 22s ease-in-out infinite alternate;
+      }
+      .welcome-beat {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: beat-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .welcome-beat-1 { animation-delay: 0.08s; }
+      .welcome-beat-2 { animation-delay: 0.38s; }
+      .welcome-beat-3 { animation-delay: 0.72s; }
+      .welcome-beat-4 { animation-delay: 1.12s; }
+      #btn-enter-world[data-ready="true"] {
+        opacity: 1;
+        transform: translateY(0);
+        animation: cta-glow 2.8s ease-in-out infinite;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #welcome-gate { transition-duration: 0.2s; transform: none; }
+      #welcome-gate.is-leaving { transform: none; }
+    }
+    @keyframes star-drift {
+      from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.65; }
+      to { transform: translate3d(-1.5%, -2.5%, 0) scale(1.04); opacity: 0.95; }
+    }
+    @keyframes beat-rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cta-glow {
+      0%, 100% { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 0 18px rgba(244, 211, 140, 0.16), inset 0 1px 0 rgba(255, 250, 240, 0.34); }
+      50% { box-shadow: 0 14px 38px rgba(0, 0, 0, 0.44), 0 0 34px rgba(244, 211, 140, 0.36), inset 0 1px 0 rgba(255, 250, 240, 0.44); }
+    }
+
+    /* Top HUD chrome (hidden cleanly while Welcome Gate covers screen) */
+    body.is-gate-open .mood-dock,
+    body.is-gate-open #btn-journal,
+    body.is-gate-open .top-actions,
+    body.is-gate-open .zoom-dock,
+    body.is-gate-open .vista-dock,
+    body.is-gate-open #btn-follow-cat,
+    body.is-gate-open .context-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Top-start: 3 mood color dots */
+    .mood-dock {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      inset-inline-start: calc(12px + env(safe-area-inset-left));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 3px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease;
+    }
+    .mood-dot-btn {
+      width: 30px;
+      height: 32px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .mood-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.22);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .mood-dot-btn.is-active .mood-swatch {
+      transform: scale(1.24);
+      box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.92), 0 0 12px var(--swatch);
+    }
+
+    /* Top-center: compact discovery counter */
+    #btn-journal {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      height: 40px;
+      min-width: 68px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 206, 138, 0.30);
+      background: rgba(16, 18, 28, 0.50);
+      color: #fae6bc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, opacity 0.35s ease;
+    }
+    #btn-journal:active { transform: translateX(-50%) scale(0.94); }
+    #btn-journal svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: rgba(242, 206, 138, 0.24);
+      stroke-width: 1.8;
+    }
+
+    /* Top-end: compact 3-button cluster (language + music + audio) */
+    .top-actions {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      inset-inline-end: calc(12px + env(safe-area-inset-right));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.35s ease;
+    }
+    .top-actions .hud-btn {
+      width: 40px;
+      height: 40px;
+    }
+    #btn-lang {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    #btn-music.is-playing {
+      border-color: rgba(242, 206, 138, 0.65);
+      background: rgba(242, 206, 138, 0.18);
+      color: #fff6e6;
+    }
+    #btn-audio .icon-sound-on { display: none; }
+    #btn-audio.is-active .icon-sound-on { display: block; }
+    #btn-audio.is-active .icon-sound-off { display: none; }
+
+    /* Transient animal-guided whisper pill */
+    #animal-whisper {
+      position: fixed;
+      top: calc(68px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -6px);
+      z-index: 12;
+      max-width: min(92vw, 370px);
+      width: max-content;
+      padding: 10px 16px;
+      border-radius: 18px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.26s ease, transform 0.26s ease;
+    }
+    #animal-whisper.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    #whisper-animal {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #f3ce85;
+      margin-bottom: 2px;
+    }
+    #whisper-text {
+      display: block;
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(252, 246, 236, 0.96);
+    }
+
+    /* Mid-end: compact zoom + reset view + overview dock (auto-hides during cutscenes/modals) */
+    .zoom-dock {
+      position: fixed;
+      top: 50%;
+      inset-inline-end: calc(12px + env(safe-area-inset-right));
+      transform: translateY(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: opacity 0.28s ease;
+    }
+    .zoom-dock.is-auto-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Contextual ritual action bars centered above the 6-station dock */
+    .context-bar {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      max-width: calc(100vw - 20px);
+      transition: opacity 0.25s ease;
+    }
+    #btn-follow-cat {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 11;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 206, 138, 0.44);
+      background: rgba(18, 20, 32, 0.54);
+      color: #fce9c2;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
+      transition: transform 0.18s ease, opacity 0.25s ease, background 0.2s ease;
+    }
+    #btn-follow-cat:active { transform: translateX(-50%) scale(0.95); }
+    #btn-follow-cat svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: rgba(242, 206, 138, 0.28);
+      stroke-width: 1.7;
+    }
+
+    .pill-btn {
+      position: relative;
+      overflow: hidden;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 230, 0.16);
+      background: rgba(255, 246, 230, 0.08);
+      color: #fcf5e8;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .context-bar .pill-btn {
+      padding: 0 11px;
+      font-size: 12px;
+      gap: 5px;
+    }
+    .pill-btn.is-primary {
+      background: rgba(229, 185, 115, 0.24);
+      border-color: rgba(242, 206, 138, 0.56);
+      color: #fff5df;
+    }
+    .pill-btn.is-active {
+      background: rgba(229, 185, 115, 0.34);
+      border-color: rgba(245, 214, 152, 0.85);
+    }
+    .pill-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    #mic-level-fill {
+      position: absolute;
+      inset: 0;
+      transform-origin: right center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, rgba(245, 214, 152, 0.12), rgba(245, 214, 152, 0.42));
+      pointer-events: none;
+      transition: transform 0.08s linear;
+    }
+    [dir="ltr"] #mic-level-fill {
+      transform-origin: left center;
+    }
+    #btn-mic-blow > *:not(#mic-level-fill) {
+      position: relative;
+      z-index: 1;
+    }
+
+    #cat-bar {
+      bottom: calc(124px + env(safe-area-inset-bottom));
+    }
+    .note-heart-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-color: rgba(232, 162, 178, 0.36);
+      background: rgba(232, 162, 178, 0.14);
+      color: #fde3ea;
+    }
+    .note-heart-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: transparent;
+      stroke-width: 1.85;
+      transition: fill 0.24s ease, transform 0.24s ease;
+    }
+    .note-heart-btn.is-liked {
+      border-color: rgba(242, 152, 174, 0.85);
+      background: rgba(232, 132, 156, 0.28);
+      color: #fff2f5;
+    }
+    .note-heart-btn.is-liked svg {
+      transform: scale(1.10);
+    }
+    .note-heart-btn.is-liked svg,
+    .note-heart-btn.is-liked svg path {
+      fill: #f08ca4;
+      stroke: #f08ca4;
+    }
+
+    /* Bottom-center: 7 Compact Single-Row Stations (fits 390px in ar/ckb/en) */
+    .vista-dock {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      padding: 4px 5px;
+      border-radius: 999px;
+      max-width: calc(100vw - 12px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: opacity 0.35s ease;
+    }
+    .vista-dock::-webkit-scrollbar { display: none; }
+    .station-btn {
+      min-height: 40px;
+      padding: 0 6.5px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(250, 242, 230, 0.72);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: color 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+    [dir="ltr"] .station-btn {
+      font-size: 10.5px;
+      padding: 0 6px;
+    }
+    .station-btn.is-active {
+      color: #fff6e6;
+      background: rgba(229, 185, 115, 0.22);
+      border-color: rgba(242, 206, 138, 0.48);
+      font-weight: 600;
+    }
+
+    /* Native <dialog> Modals — Modern Web Guidance (top-layer, discrete transitions, scroll containment) */
+    dialog.world-dialog {
+      margin: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      max-width: min(92vw, 390px);
+      width: min(92vw, 390px);
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition:
+        opacity 0.24s ease,
+        transform 0.24s ease,
+        overlay 0.24s allow-discrete,
+        display 0.24s allow-discrete;
+    }
+    dialog.world-dialog[open] {
+      display: block;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    dialog.world-dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(6, 8, 15, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      transition:
+        opacity 0.24s ease,
+        overlay 0.24s allow-discrete,
+        display 0.24s allow-discrete;
+    }
+    dialog.world-dialog[open]::backdrop {
+      opacity: 1;
+    }
+    @starting-style {
+      dialog.world-dialog[open] {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      dialog.world-dialog[open]::backdrop {
+        opacity: 0;
+      }
+    }
+    dialog.world-dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.world-dialog.is-closing {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+    dialog.world-dialog.is-closing::backdrop {
+      opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog.world-dialog,
+      dialog.world-dialog::backdrop {
+        transform: none;
+        transition-duration: 0.14s;
+      }
+      @starting-style {
+        dialog.world-dialog[open] { transform: none; }
+      }
+    }
+
+    dialog#wish-drawer {
+      margin: auto auto calc(74px + env(safe-area-inset-bottom));
+    }
+
+    .modal-card {
+      max-height: min(84dvh, 660px);
+      overflow-y: auto;
+      padding: 22px 20px 18px;
+      border-radius: 24px;
+      text-align: start;
+      border: 1px solid rgba(242, 206, 138, 0.28);
+      background: linear-gradient(165deg, rgba(24, 22, 34, 0.92), rgba(14, 15, 24, 0.95));
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+    }
+    .modal-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f3ce85;
+      background: rgba(229, 185, 115, 0.14);
+      border: 1px solid rgba(242, 206, 138, 0.30);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .modal-title {
+      margin: 0 0 10px;
+      font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+      font-size: 24px;
+      line-height: 1.35;
+      color: #fff3da;
+    }
+    .modal-body {
+      margin: 0 0 16px;
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: rgba(252, 246, 236, 0.92);
+      white-space: pre-line;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin: 0;
+    }
+    .journal-next-hint {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(229, 185, 115, 0.12);
+      border: 1px solid rgba(242, 206, 138, 0.28);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #fae6bc;
+      margin-bottom: 12px;
+    }
+    #journal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .journal-item {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 246, 230, 0.14);
+      background: rgba(255, 246, 230, 0.05);
+      color: rgba(252, 246, 236, 0.88);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: start;
+      cursor: pointer;
+    }
+    .journal-item.is-found {
+      border-color: rgba(242, 206, 138, 0.44);
+      background: rgba(229, 185, 115, 0.12);
+    }
+    .journal-item-title { font-size: 14px; font-weight: 600; }
+    .journal-item-status { font-size: 12px; color: #f3ce85; white-space: nowrap; }
+
+    /* Music Playlist Drawer */
+    dialog#music-drawer {
+      margin: calc(64px + env(safe-area-inset-top)) auto auto;
+    }
+    #music-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .track-row {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 246, 230, 0.14);
+      background: rgba(255, 246, 230, 0.05);
+      color: rgba(252, 246, 236, 0.90);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: start;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .track-row.is-active {
+      border-color: rgba(242, 206, 138, 0.62);
+      background: rgba(229, 185, 115, 0.18);
+      color: #fff8ec;
+    }
+    .track-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .track-tag {
+      font-size: 11.5px;
+      color: rgba(244, 211, 140, 0.84);
+    }
+    .track-state {
+      font-size: 11.5px;
+      color: #f3ce85;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .music-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .music-ctrl-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 230, 0.18);
+      background: rgba(255, 246, 230, 0.08);
+      color: #fcf5e8;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .music-ctrl-btn.is-primary {
+      min-width: 118px;
+      background: rgba(229, 185, 115, 0.24);
+      border-color: rgba(242, 206, 138, 0.56);
+    }
+    .music-ctrl-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    [dir="ltr"] #btn-music-prev svg,
+    [dir="ltr"] #btn-music-next svg {
+      transform: scaleX(-1);
+    }
+    .context-bar.is-sanctuary .pill-btn {
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
+
+    #wish-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 246, 230, 0.20);
+      background: rgba(8, 10, 18, 0.62);
+      color: #fff8ee;
+      font-family: inherit;
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #wish-input::placeholder { color: rgba(250, 240, 224, 0.48); }
+    #wish-input:focus { border-color: rgba(242, 206, 138, 0.72); }
+    .carrier-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .carrier-btn {
+      min-height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 246, 230, 0.16);
+      background: rgba(255, 246, 230, 0.06);
+      color: rgba(250, 244, 234, 0.84);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .carrier-btn.is-active {
+      border-color: rgba(242, 206, 138, 0.76);
+      background: rgba(229, 185, 115, 0.22);
+      color: #fff6e6;
+    }
+    .wish-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .wish-actions .pill-btn { flex: 1; }
+
+    #context-lost-btn {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      width: 56px;
+      height: 56px;
+    }
+  </style>
 </head>
-<body data-lang="ar">
+<body class="is-gate-open">
+  <canvas id="world-canvas" aria-label="عالم ليلة ١/١"></canvas>
 
-  <!-- Unified Lucide Linear SVG Sprite (stroke-width="1.65") -->
-  <svg class="svg-sprite" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="ic-arrow-back" viewBox="0 0 24 24">
-        <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
-      </symbol>
-      <symbol id="ic-globe" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />
-      </symbol>
-      <symbol id="ic-volume-on" viewBox="0 0 24 24">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      </symbol>
-      <symbol id="ic-volume-off" viewBox="0 0 24 24">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-        <line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" />
-      </symbol>
-      <symbol id="ic-play" viewBox="0 0 24 24">
-        <polygon points="6 4 20 12 6 20 6 4" />
-      </symbol>
-      <symbol id="ic-pause" viewBox="0 0 24 24">
-        <rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" />
-      </symbol>
-      <symbol id="ic-music" viewBox="0 0 24 24">
-        <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
-      </symbol>
-      <symbol id="ic-x" viewBox="0 0 24 24">
-        <path d="M18 6 6 18" /><path d="m6 6 12 12" />
-      </symbol>
-      <symbol id="ic-mic" viewBox="0 0 24 24">
-        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-        <path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="22" />
-      </symbol>
-      <symbol id="ic-wind" viewBox="0 0 24 24">
-        <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
-        <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
-        <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
-      </symbol>
-      <symbol id="ic-cake" viewBox="0 0 24 24">
-        <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" />
-        <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" />
-        <path d="M2 21h20" /><path d="M7 8v3" /><path d="M12 8v3" /><path d="M17 8v3" />
-        <path d="M7 4h.01" /><path d="M12 4h.01" /><path d="M17 4h.01" />
-      </symbol>
-      <symbol id="ic-mail" viewBox="0 0 24 24">
-        <rect width="20" height="16" x="2" y="4" rx="2" />
-        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-      </symbol>
-      <symbol id="ic-jar" viewBox="0 0 24 24">
-        <path d="M8 3h8" /><path d="M9 3v3l-3 4v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9l-3-4V3" />
-        <path d="M9 13h6" /><path d="M10 17h4" />
-      </symbol>
-      <symbol id="ic-gift" viewBox="0 0 24 24">
-        <rect x="3" y="8" width="18" height="4" rx="1" />
-        <path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
-        <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
-      </symbol>
-      <symbol id="ic-flame" viewBox="0 0 24 24">
-        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-      </symbol>
-      <symbol id="ic-lantern" viewBox="0 0 24 24">
-        <path d="M8 4h8" /><path d="M7 7h10l1.5 9.5a2 2 0 0 1-2 2.5h-9a2 2 0 0 1-2-2.5L7 7Z" />
-        <path d="M12 10v5" /><path d="M9 22h6" />
-      </symbol>
-      <symbol id="ic-butterfly" viewBox="0 0 24 24">
-        <path d="M12 7v11" />
-        <path d="M12 10C9.5 5 3.5 4.5 3.5 9.5c0 2.5 2 3.8 4.2 3.8C6 14.5 5 17 7.2 18.4c2.1 1.3 4.2-.8 4.8-3.4" />
-        <path d="M12 10c2.5-5 8.5-5.5 8.5-.5 0 2.5-2 3.8-4.2 3.8 1.7 1.2 2.7 3.7.5 5.1-2.1 1.3-4.2-.8-4.8-3.4" />
-      </symbol>
-      <symbol id="ic-image" viewBox="0 0 24 24">
-        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-        <circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-      </symbol>
-      <symbol id="ic-refresh" viewBox="0 0 24 24">
-        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
-      </symbol>
-      <symbol id="ic-flower" viewBox="0 0 24 24">
-        <path d="M12 22v-9" /><path d="M12 13c-3.5 0-6-2.8-6-6.5V5l3.5 2.5L12 3l2.5 4.5L18 5v1.5c0 3.7-2.5 6.5-6 6.5Z" />
-        <path d="M12 19c-2.5-1.5-5-1.5-6.5 0" />
-      </symbol>
-      <symbol id="ic-heart" viewBox="0 0 24 24">
-        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-      </symbol>
-      <symbol id="ic-list" viewBox="0 0 24 24">
-        <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
-        <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
-      </symbol>
-    </defs>
-  </svg>
-
-  <!-- Photorealistic Moonlit Tulip Field Backdrop, Transparent FX Canvas & Glasshouse Room -->
-  <div id="field-bg-layer" aria-hidden="true">
-    <img id="field-bg-img" src="assets/field_bg.webp" alt="" width="1080" height="1920" fetchpriority="high" decoding="async" draggable="false" />
-  </div>
-  <canvas id="night-canvas" aria-hidden="true"></canvas>
-  <div id="room-bg-layer" class="luxury-room-bg" aria-hidden="true">
-    <div id="room-candle-glow"></div>
-    <div id="room-moon-veil"></div>
-    <div id="room-dim-veil"></div>
-  </div>
-  <canvas id="fx-canvas" aria-hidden="true"></canvas>
-
-  <!-- Top Navigation Bar (Single Line, Mobile-Safe, 4 Main Stages Only) -->
-  <header id="top-nav-bar" class="is-hidden">
-    <div class="nav-group">
-      <button id="nav-back-btn" type="button" class="icon-btn" aria-label="رجوع">
-        <svg class="ic ic-sm ic-dir" aria-hidden="true"><use href="#ic-arrow-back" /></svg>
-        <span id="nav-back-label" class="nav-back-label">رجوع</span>
-      </button>
-      <nav id="stage-dots-nav" class="ks-pill stage-dots" aria-label="مراحل الهدية">
-        <button type="button" class="stage-dot" data-jump-stage="2" aria-label="حقل التوليب"></button>
-        <button type="button" class="stage-dot" data-jump-stage="3" aria-label="غرفة الكعكة"></button>
-        <button type="button" class="stage-dot" data-jump-stage="4" aria-label="الطاولة والرسالة"></button>
-        <button type="button" class="stage-dot" data-jump-stage="5" aria-label="الفوانيس والذكرى"></button>
-      </nav>
+  <!-- Theatrical Secret-Preserving Welcome Curtain -->
+  <div id="welcome-gate">
+    <div class="welcome-card">
+      <div class="lang-pills welcome-beat welcome-beat-1" role="group" aria-label="Language">
+        <button class="lang-pill is-active" type="button" data-lang="ar" aria-pressed="true">العربية</button>
+        <button class="lang-pill" type="button" data-lang="ckb" aria-pressed="false">کوردی</button>
+        <button class="lang-pill" type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+      <svg class="welcome-moon-mark welcome-beat welcome-beat-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.2 6.2 0 0 0 10.5 10.5z" fill="rgba(244,211,140,0.18)" />
+        <path d="M18.5 5.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="currentColor" stroke="none" />
+      </svg>
+      <p id="welcome-date" class="welcome-date welcome-beat welcome-beat-1">ليلة ١ / ١ / ٢٠٢٧</p>
+      <p id="welcome-prelude" class="welcome-prelude welcome-beat welcome-beat-2">حين تهدأ الدنيا عند منتصف الليل…</p>
+      <h1 id="welcome-greeting" class="welcome-title welcome-beat welcome-beat-3">نبأ</h1>
+      <p id="welcome-subtitle" class="welcome-subtitle welcome-beat welcome-beat-3">ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ</p>
+      <p id="welcome-whisper" class="welcome-whisper welcome-beat welcome-beat-4">لا تتعجلي… خذي نفساً هادئاً، فكل خطوةٍ هنا تحمل لكِ شعوراً مختلفاً.</p>
+      <button id="btn-enter-world" class="welcome-beat welcome-beat-4" type="button" data-ready="false" disabled>تُضاء النجوم الآن…</button>
     </div>
+  </div>
 
-    <div class="nav-group">
-      <button id="quick-lang-btn" type="button" class="icon-btn" aria-label="تغيير اللغة">
-        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-globe" /></svg>
-        <span id="quick-lang-label">عربي</span>
-      </button>
+  <div id="mood-dock" class="mood-dock hud-glass" role="group" aria-label="الأجواء">
+    <button class="mood-dot-btn is-active" type="button" data-preset="orangery" aria-label="الحديقة الذهبية" aria-pressed="true">
+      <span class="mood-swatch" style="--swatch:#E5B973"></span>
+    </button>
+    <button class="mood-dot-btn" type="button" data-preset="courtyard" aria-label="الفناء المخملي" aria-pressed="false">
+      <span class="mood-swatch" style="--swatch:#D46674"></span>
+    </button>
+    <button class="mood-dot-btn" type="button" data-preset="botanical" aria-label="غسق الحدائق" aria-pressed="false">
+      <span class="mood-swatch" style="--swatch:#5FA686"></span>
+    </button>
+  </div>
 
-      <button id="audio-mute-btn" type="button" class="icon-btn" aria-label="كتم الصوت" aria-pressed="false">
-        <svg id="audio-mute-icon" class="ic ic-sm" aria-hidden="true"><use href="#ic-volume-on" /></svg>
-      </button>
+  <button id="btn-journal" type="button" aria-label="أسرار ليلة ١/١">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" />
+    </svg>
+    <span id="journal-count">٠/٦</span>
+  </button>
 
-      <div class="ks-pill music-pill">
-        <button id="music-play-btn" type="button" class="icon-btn-plain" aria-label="تشغيل أو إيقاف الموسيقى">
-          <svg id="music-play-icon" class="ic ic-sm" aria-hidden="true"><use href="#ic-play" /></svg>
+  <div class="top-actions">
+    <button id="btn-lang" class="hud-btn" type="button" aria-label="تغيير اللغة">
+      <span id="btn-lang-label">ع</span>
+    </button>
+    <button id="btn-music" class="hud-btn" type="button" aria-label="فتح قائمة الأغاني" aria-haspopup="dialog" aria-controls="music-drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+    </button>
+    <button id="btn-audio" class="hud-btn" type="button" aria-label="تشغيل أو كتم الصوت" aria-pressed="false">
+      <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <path d="M21 9l-6 6" />
+        <path d="M15 9l6 6" />
+      </svg>
+      <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M18.8 5.6a9 9 0 0 1 0 12.8" />
+      </svg>
+    </button>
+  </div>
+
+  <div id="animal-whisper" class="hud-glass" role="status" aria-live="polite" hidden>
+    <span id="whisper-animal"></span>
+    <span id="whisper-text"></span>
+  </div>
+
+  <div id="zoom-dock" class="zoom-dock" role="group" aria-label="التحكم بالتقريب">
+    <button id="btn-zoom-in" class="hud-btn" type="button" aria-label="تقريب">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+    </button>
+    <button id="btn-zoom-out" class="hud-btn" type="button" aria-label="إبعاد">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+    </button>
+    <button id="btn-reset-view" class="hud-btn" type="button" aria-label="إعادة الزاوية">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+    </button>
+    <button id="btn-overview" class="hud-btn" type="button" aria-label="نظرة شاملة" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><polygon points="15.5 8.5 13.6 13.6 8.5 15.5 10.4 10.4 15.5 8.5" /></svg>
+    </button>
+  </div>
+
+  <!-- Emotional Cat Companion Pill & Care Bar -->
+  <button id="btn-follow-cat" type="button" hidden aria-expanded="false" aria-controls="cat-bar">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="7.5" cy="10" r="1.7" />
+      <circle cx="11" cy="7.5" r="1.7" />
+      <circle cx="15" cy="8.2" r="1.7" />
+      <circle cx="17.5" cy="11.5" r="1.7" />
+      <path d="M12 13.5c-2.6 0-4.6 1.8-4.6 3.7 0 1.3 1.2 2.3 2.5 2.3h4.2c1.3 0 2.5-1 2.5-2.3 0-1.9-2-3.7-4.6-3.7z" />
+    </svg>
+    <span id="cat-pill-label">القطة • فضولية</span>
+  </button>
+
+  <div id="cat-bar" class="context-bar hud-glass" hidden role="group" aria-label="رفيقتك القطة">
+    <button id="btn-cat-pet" class="pill-btn is-primary" type="button"><span id="cat-pet-label">دلّليها</span></button>
+    <button id="btn-cat-play" class="pill-btn" type="button"><span id="cat-play-label">العبي معها</span></button>
+    <button id="btn-cat-treat" class="pill-btn" type="button"><span id="cat-treat-label">حلوى</span></button>
+    <button id="btn-cat-guide" class="pill-btn" type="button"><span id="cat-guide-label">دلّيني</span></button>
+  </div>
+
+  <!-- Contextual action bars -->
+  <div id="table-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-quick-gift" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" /><path d="M12 8v13" /></svg>
+      <span id="quick-gift-label">صندوق الهدية</span>
+    </button>
+    <button id="btn-quick-letter" class="pill-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+      <span id="quick-letter-label">الرسالة المختومة</span>
+    </button>
+  </div>
+
+  <div id="sanctuary-bar" class="context-bar hud-glass is-sanctuary" hidden>
+    <button id="btn-summon-meteor" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
+      <span id="sanctuary-meteor-label">تمنّي مع شهاب</span>
+    </button>
+    <button id="btn-sanctuary-wish" class="pill-btn" type="button">
+      <span id="sanctuary-wish-label">اكتبي أمنية</span>
+    </button>
+    <button id="btn-sanctuary-keepsake" class="pill-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+      <span id="sanctuary-keepsake-label">بطاقة ذكرى</span>
+    </button>
+  </div>
+
+  <div id="candle-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-mic-blow" class="pill-btn is-primary" type="button" aria-pressed="false">
+      <span id="mic-level-fill" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></svg>
+      <span id="mic-blow-label">انفخي بالميكروفون</span>
+    </button>
+    <button id="btn-tap-blow" class="pill-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 14.6A6 6 0 0 1 12 4c2.4 2.4 5 5.4 5 9a5 5 0 0 1-1.6 3.7" /><path d="M4 20L20 4" /></svg>
+      <span id="tap-blow-label">أطفئي باللمس</span>
+    </button>
+  </div>
+
+  <div id="cake-cut-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-cut-cake" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-11 8 11H4z" /><path d="M4 19h16" /></svg>
+      <span id="cut-cake-label">اقطعي الكعكة</span>
+    </button>
+    <button id="btn-cut-fireworks" class="pill-btn" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>
+      <span id="cut-fireworks-label">ألعاب نارية</span>
+    </button>
+    <button id="btn-relight" class="pill-btn" type="button">
+      <span id="relight-label">إشعال</span>
+    </button>
+  </div>
+
+  <div id="gift-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-switch-melody" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+      <span id="melody-label">تبديل اللحن</span>
+    </button>
+    <button id="btn-close-gift" class="pill-btn" type="button">
+      <span id="close-gift-label">إغلاق العلبة</span>
+    </button>
+  </div>
+
+  <div id="starmap-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-open-starmap" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
+      <span id="starmap-label">افتحي خريطة سماء ١/١</span>
+    </button>
+  </div>
+
+  <div id="fireworks-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-launch-fireworks" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
+      <span id="launch-fireworks-label">أطلقي الألعاب النارية</span>
+    </button>
+    <button id="btn-open-wish" class="pill-btn" type="button">
+      <span id="open-wish-label">اكتبي أمنية</span>
+    </button>
+  </div>
+
+  <!-- Native <dialog> Modals (Modern Web Guidance) -->
+  <dialog id="music-drawer" class="world-dialog" closedby="any" aria-labelledby="music-heading">
+    <div class="modal-card">
+      <h1 id="music-heading" class="modal-title">قائمة الأغاني والألحان</h1>
+      <div id="music-track-list" role="listbox" aria-label="قائمة الأغاني والألحان"></div>
+      <div class="music-controls">
+        <button id="btn-music-prev" class="music-ctrl-btn" type="button" aria-label="السابق">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7V5z" /><line x1="19" y1="5" x2="19" y2="19" /></svg>
         </button>
-        <button id="music-drawer-toggle" type="button" class="music-track-trigger" aria-label="قائمة الموسيقى">
-          <span id="eq-indicator" class="eq-indicator eq-paused" aria-hidden="true">
-            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
-          </span>
-          <span id="current-track-label">هادئة</span>
+        <button id="btn-music-play" class="music-ctrl-btn is-primary" type="button">
+          <span id="music-play-label">تشغيل</span>
+        </button>
+        <button id="btn-music-next" class="music-ctrl-btn" type="button" aria-label="التالي">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5l-10 7 10 7V5z" /><line x1="5" y1="5" x2="5" y2="19" /></svg>
         </button>
       </div>
-    </div>
-  </header>
-
-  <!-- Native Top-Layer Dialog: Music Playlist -->
-  <dialog id="music-dialog" class="ks-dialog" closedby="any" aria-labelledby="playlist-header">
-    <div class="dialog-inner">
-      <div class="dialog-head">
-        <h2 id="playlist-header" class="dialog-title">قائمة الموسيقى</h2>
-        <div class="nav-group">
-          <button id="music-auto-btn" type="button" class="choice-chip selected">تلقائي</button>
-          <button id="music-close-btn" type="button" class="icon-btn-plain" aria-label="إغلاق">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-x" /></svg>
-          </button>
-        </div>
-      </div>
-      <div id="playlist-items" class="playlist-list"></div>
+      <form method="dialog" class="modal-footer">
+        <button id="music-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+      </form>
     </div>
   </dialog>
 
-  <!-- Native Top-Layer Dialog: Gentle Companion Hint -->
-  <dialog id="hint-dialog" class="ks-dialog" closedby="any" aria-labelledby="hint-heading">
-    <div class="dialog-inner">
-      <h2 id="hint-heading" class="visually-hidden">تلميح سريع</h2>
-      <p id="hint-text" class="hint-body"></p>
-      <div class="hint-actions">
-        <button id="hint-ok-btn" type="button" class="btn-primary"></button>
+  <dialog id="wish-drawer" class="world-dialog" closedby="any" aria-labelledby="wish-heading">
+    <div class="modal-card">
+      <h1 id="wish-heading" class="modal-title">اكتبي أمنيتكِ لليلة ١/١</h1>
+      <input id="wish-input" type="text" maxlength="88" placeholder="اكتبي أمنيتكِ لليلة ١/١…" autocomplete="off" autofocus />
+      <div id="carrier-row" class="carrier-row" role="group" aria-label="وسيلة حمل الأمنية">
+        <button id="carrier-lantern-btn" class="carrier-btn is-active" type="button" data-carrier="lantern" aria-pressed="true">فانوس سماوي</button>
+        <button id="carrier-crane-btn" class="carrier-btn" type="button" data-carrier="crane" aria-pressed="false">طائر ورقي مضيء</button>
+      </div>
+      <div class="wish-actions">
+        <button id="wish-submit" class="pill-btn is-primary" type="button">أطلقي للسماء</button>
+        <form method="dialog" style="margin:0;flex:1;display:flex;">
+          <button id="wish-close" class="pill-btn" type="submit" value="cancel" style="width:100%;">إغلاق</button>
+        </form>
       </div>
     </div>
   </dialog>
 
-  <main id="app-main">
-
-    <!-- STAGE 1: WELCOME & LANGUAGE SELECTION -->
-    <section id="stage1-welcome" class="scene-layer layer-visible" aria-label="اختيار اللغة">
-      <div class="ks-card welcome-card bloom-in">
-        <img src="assets/kitten.webp" alt="القطة المرافقة" class="welcome-kitten" width="108" height="108" draggable="false" />
-        <div class="date-seal" aria-hidden="true">
-          <span class="date-seal-dot"></span>
-          <span class="tabular-nums">١/١</span>
-          <span>·</span>
-          <bdi dir="ltr" class="tabular-nums">1/1</bdi>
-        </div>
-        <h1 class="welcome-title font-display">
-          <span>عيد ميلاد سعيد نبأ</span>
-          <span lang="ckb">ڕۆژبوونت پیرۆز نەبە</span>
-          <span lang="en" dir="ltr">Happy Birthday, Naba</span>
-        </h1>
-        <p class="welcome-sub">
-          <span>اختاري لغتكِ</span>
-          <span lang="ckb">زمانەکەت هەڵبژێرە</span>
-          <span lang="en" dir="ltr">Choose your language</span>
-        </p>
-        <div class="lang-grid">
-          <button type="button" class="lang-btn" data-select-lang="ar" lang="ar">عربي</button>
-          <button type="button" class="lang-btn" data-select-lang="ckb" lang="ckb">کوردی</button>
-          <button type="button" class="lang-btn" data-select-lang="en" lang="en" dir="ltr">English</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- STAGE 2: MOONLIT TULIP FIELD INTRO -->
-    <section id="stage2-intro" class="scene-layer layer-hidden" aria-label="مدخل حقل التوليب">
-      <div class="intro-content">
-        <div class="date-seal">
-          <span class="date-seal-dot" aria-hidden="true"></span>
-          <span id="intro-date-seal" class="tabular-nums">١/١</span>
-        </div>
-        <p id="intro-welcome-sub" class="intro-sub"></p>
-        <button id="enter-room-btn" type="button" class="naba-hero-btn font-display" aria-describedby="intro-tap-sub">نبأ</button>
-        <p id="intro-tap-sub" class="intro-tap-hint"></p>
-      </div>
-    </section>
-
-    <!-- STAGE 3: CANDLELIT ROOM & REALISTIC CAKE (Dynamic Room Light!) -->
-    <section id="stage3-room" class="scene-layer layer-hidden" aria-label="غرفة الكعكة والشموع">
-
-      <div class="stage-scroll-inner">
-        <div class="ks-card room-banner-card">
-          <p id="room-banner-text"></p>
-        </div>
-
-        <div id="mic-meter-wrap" class="hidden ks-pill" role="status" aria-live="polite">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-mic" /></svg>
-          <span id="mic-meter-label"></span>
-          <div class="mic-track"><div id="mic-meter-fill"></div></div>
-        </div>
-
-        <div id="cake-stage-area">
-          <svg id="wind-swoosh" class="wind-swoosh" viewBox="0 0 320 90" aria-hidden="true">
-            <path d="M10,30 Q95,12 180,30 T305,22" fill="none" stroke="rgba(220,238,255,0.78)" stroke-width="2.5" stroke-linecap="round" />
-            <path d="M25,52 Q115,36 205,52 T310,44" fill="none" stroke="rgba(110,198,255,0.52)" stroke-width="2" stroke-linecap="round" />
-          </svg>
-
-          <button id="birthday-cake-hit" type="button" aria-label="كعكة عيد الميلاد">
-            <span class="cake-ambient-bounce" aria-hidden="true"></span>
-            <span class="cake-ground-shadow" aria-hidden="true"></span>
-            <img id="luxury-cake-img" src="assets/luxury_cake.webp" alt="كعكة عيد الميلاد بالشموع" width="256" height="341" fetchpriority="low" decoding="async" draggable="false" />
-
-            <!-- 5 Exact Kasa/Pixel-Aligned Wax Candle Wick Flames (640x853 luxury_cake.webp) -->
-            <span class="wick-anchor" style="left: 37.66%; top: 13.01%;" aria-hidden="true">
-              <span class="candle-flame"><span class="flame-halo"></span><span class="flame-outer"></span><span class="flame-inner"></span></span>
-              <span class="candle-smoke"></span>
-            </span>
-            <span class="wick-anchor" style="left: 43.44%; top: 12.90%;" aria-hidden="true">
-              <span class="candle-flame"><span class="flame-halo"></span><span class="flame-outer" style="animation-delay:0.08s"></span><span class="flame-inner"></span></span>
-              <span class="candle-smoke"></span>
-            </span>
-            <span class="wick-anchor" style="left: 50.00%; top: 12.66%;" aria-hidden="true">
-              <span class="candle-flame"><span class="flame-halo"></span><span class="flame-outer" style="animation-delay:0.15s"></span><span class="flame-inner"></span></span>
-              <span class="candle-smoke"></span>
-            </span>
-            <span class="wick-anchor" style="left: 56.33%; top: 12.90%;" aria-hidden="true">
-              <span class="candle-flame"><span class="flame-halo"></span><span class="flame-outer" style="animation-delay:0.05s"></span><span class="flame-inner"></span></span>
-              <span class="candle-smoke"></span>
-            </span>
-            <span class="wick-anchor" style="left: 61.95%; top: 13.01%;" aria-hidden="true">
-              <span class="candle-flame"><span class="flame-halo"></span><span class="flame-outer" style="animation-delay:0.12s"></span><span class="flame-inner"></span></span>
-              <span class="candle-smoke"></span>
-            </span>
-
-            <span id="sliced-plate-badge" class="hidden ks-pill bloom-in" aria-hidden="true">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-cake" /></svg>
-              <span id="sliced-badge-label"></span>
-            </span>
-          </button>
-
-          <div id="draggable-knife" class="hidden knife-bob" role="button" tabindex="0" aria-label="تقطيع الكعكة بالسكين">
-            <svg class="knife-svg" viewBox="0 0 120 40" aria-hidden="true">
-              <defs>
-                <linearGradient id="bladeGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#eef6ff" />
-                  <stop offset="48%" stop-color="#b8cce0" />
-                  <stop offset="100%" stop-color="#5d738d" />
-                </linearGradient>
-                <linearGradient id="handleGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#22314a" />
-                  <stop offset="100%" stop-color="#0b1324" />
-                </linearGradient>
-              </defs>
-              <path d="M8,22 Q36,11 76,15 L76,24 L15,26 Q7,26 8,22 Z" fill="url(#bladeGrad)" stroke="#dceeff" stroke-opacity="0.55" stroke-width="0.7" />
-              <rect x="75" y="13.5" width="38" height="11.5" rx="5.5" fill="url(#handleGrad)" stroke="#9bb8d6" stroke-opacity="0.6" stroke-width="0.9" />
-              <circle cx="86" cy="19.2" r="1.6" fill="#dceeff" />
-              <circle cx="100" cy="19.2" r="1.6" fill="#dceeff" />
-            </svg>
-          </div>
-        </div>
-
-        <div class="ks-card action-card">
-          <div id="candle-controls" class="btn-row">
-            <button id="mic-blow-btn" type="button" class="btn-primary">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-mic" /></svg>
-              <span id="mic-blow-text"></span>
-            </button>
-            <button id="blow-btn" type="button" class="btn-secondary">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-wind" /></svg>
-              <span id="blow-btn-text"></span>
-            </button>
-          </div>
-
-          <p id="knife-instruction" class="hidden"></p>
-
-          <div id="post-slice-controls" class="hidden btn-row">
-            <button id="feed-kitten-room-btn" type="button" class="btn-secondary">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-cake" /></svg>
-              <span id="feed-kitten-room-text"></span>
-            </button>
-            <button id="to-table-btn" type="button" class="btn-primary">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-mail" /></svg>
-              <span id="to-table-text"></span>
-            </button>
-          </div>
-
-          <button id="relight-btn" type="button" class="hidden btn-ghost-link">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-flame" /></svg>
-            <span id="relight-text"></span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- STAGE 4: CANDLELIT TABLE — LETTER, JOY JAR & 5 SECRET TULIPS -->
-    <section id="stage4-table" class="scene-layer layer-hidden" aria-label="الطاولة والرسالة والهدية">
-      <div class="stage-scroll-inner">
-        <div class="ks-pill table-tabs" role="tablist" aria-label="محتويات الطاولة">
-          <button id="tab-letter" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-letter" tabindex="0">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-mail" /></svg>
-            <span id="tab-letter-text"></span>
-          </button>
-          <button id="tab-jar" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="jar-panel" tabindex="-1">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-jar" /></svg>
-            <span id="tab-jar-text"></span>
-          </button>
-          <button id="tab-gift" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-gift" tabindex="-1">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-gift" /></svg>
-            <span id="tab-gift-text"></span>
-          </button>
-        </div>
-
-        <div class="table-center">
-          <!-- Tabpanel 1: Velvet Envelope & Cotton Vellum Card -->
-          <div id="panel-letter" role="tabpanel" aria-labelledby="tab-letter" class="table-tabpanel">
-            <button id="envelope-wrap" type="button" class="prop-trigger-btn">
-              <img src="assets/envelope.webp" alt="" class="prop-art" width="196" height="196" fetchpriority="low" decoding="async" draggable="false" />
-              <span id="envelope-label" class="ks-pill prop-caption"></span>
-            </button>
-
-            <article id="birthday-card-modal" class="hidden parchment-card bloom-in">
-              <div class="parchment-head">
-                <span class="parchment-line" aria-hidden="true"></span>
-                <span id="card-date-seal" class="tabular-nums">١/١</span>
-                <span class="parchment-line" aria-hidden="true"></span>
-              </div>
-              <h2 id="card-title" class="font-display"></h2>
-              <p id="card-body" class="font-display"></p>
-              <button id="close-card-btn" type="button" class="btn-primary">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-gift" /></svg>
-                <span id="close-card-text"></span>
-              </button>
-            </article>
-          </div>
-
-          <!-- Tabpanel 2: Crystal Joy Jar -->
-          <div id="jar-panel" role="tabpanel" aria-labelledby="tab-jar" class="hidden bloom-in">
-            <button id="jar-tap-btn" type="button" class="prop-trigger-btn" aria-label="سحب رسالة من جرة السعادة">
-              <img src="assets/joy_jar.webp" alt="" class="prop-art prop-art-jar" width="168" height="168" fetchpriority="low" decoding="async" draggable="false" />
-            </button>
-            <p id="jar-hint" class="subtle-prompt-pill"></p>
-            <div class="ks-card jar-note-box">
-              <p id="jar-note-text" class="font-display"></p>
-            </div>
-          </div>
-
-          <!-- Tabpanel 3: Sapphire Velvet Gift Box & 5 Photorealistic Blue Tulips -->
-          <div id="panel-gift" role="tabpanel" aria-labelledby="tab-gift" class="table-tabpanel hidden">
-            <button id="gift-box-wrap" type="button" class="prop-trigger-btn bloom-in">
-              <img src="assets/gift_box.webp" alt="" class="prop-art" width="196" height="196" fetchpriority="low" decoding="async" draggable="false" />
-              <span id="gift-label" class="ks-pill prop-caption"></span>
-            </button>
-
-            <div id="bouquet-reveal" class="hidden bloom-in">
-              <p id="tulips-tap-prompt" class="subtle-prompt-pill"></p>
-              <div class="tulip-row">
-                <button type="button" class="secret-tulip-btn" data-tulip-idx="0" aria-label="زهرة توليب ١">
-                  <img src="assets/tulip_secret.webp" alt="" class="secret-tulip-img" width="56" height="84" fetchpriority="low" decoding="async" draggable="false" />
-                </button>
-                <button type="button" class="secret-tulip-btn" data-tulip-idx="1" aria-label="زهرة توليب ٢">
-                  <img src="assets/tulip_secret.webp" alt="" class="secret-tulip-img" width="56" height="84" fetchpriority="low" decoding="async" draggable="false" />
-                </button>
-                <button type="button" class="secret-tulip-btn" data-tulip-idx="2" aria-label="زهرة توليب ٣">
-                  <img src="assets/tulip_secret.webp" alt="" class="secret-tulip-img" width="56" height="84" fetchpriority="low" decoding="async" draggable="false" />
-                </button>
-                <button type="button" class="secret-tulip-btn" data-tulip-idx="3" aria-label="زهرة توليب ٤">
-                  <img src="assets/tulip_secret.webp" alt="" class="secret-tulip-img" width="56" height="84" fetchpriority="low" decoding="async" draggable="false" />
-                </button>
-                <button type="button" class="secret-tulip-btn" data-tulip-idx="4" aria-label="زهرة توليب ٥">
-                  <img src="assets/tulip_secret.webp" alt="" class="secret-tulip-img" width="56" height="84" fetchpriority="low" decoding="async" draggable="false" />
-                </button>
-              </div>
-
-              <div class="ks-card because-card">
-                <h3 id="because-title" class="font-display"></h3>
-                <p id="because-active-line" class="font-display"></p>
-                <div class="btn-row">
-                  <button id="reveal-all-tulips-btn" type="button" class="btn-secondary">
-                    <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-list" /></svg>
-                    <span id="reveal-all-text"></span>
-                  </button>
-                  <button id="to-finale-btn" type="button" class="btn-primary">
-                    <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-lantern" /></svg>
-                    <span id="to-finale-text"></span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <button id="table-cake-share-btn" type="button" class="icon-btn">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-cake" /></svg>
-          <span id="table-cake-badge"></span>
+  <dialog id="note-modal" class="world-dialog" closedby="any" aria-labelledby="note-title">
+    <div class="modal-card">
+      <span id="note-badge" class="modal-badge" hidden></span>
+      <h1 id="note-title" class="modal-title"></h1>
+      <p id="note-body" class="modal-body"></p>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <button id="note-heart-btn" class="pill-btn note-heart-btn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4l-1.3-1.2C5.4 14.3 2 11.2 2 7.5 2 4.6 4.3 2.5 7 2.5c1.7 0 3.3.8 4.4 2.1h1.2C13.7 3.3 15.3 2.5 17 2.5c2.7 0 5 2.1 5 5 0 3.7-3.4 6.8-8.7 11.7L12 20.4z" /></svg>
+          <span id="note-heart-label">أحببتُ هذه الكلمات</span>
         </button>
+        <form method="dialog" style="margin:0;">
+          <button id="note-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+        </form>
       </div>
-    </section>
-
-    <!-- STAGE 5: MOONLIT TULIP FIELD, WISH LANTERNS & KEEPSAKE (NO GAME BUTTON!) -->
-    <section id="stage5-finale" class="scene-layer layer-hidden" aria-label="حقل التوليب والفوانيس">
-      <div id="wish-sheet" class="hidden interactive-el ks-card bloom-in">
-        <div class="wish-head">
-          <span id="finale-title" class="font-display"></span>
-          <button id="close-wish-sheet-btn" type="button" class="icon-btn-plain" aria-label="إغلاق">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-x" /></svg>
-          </button>
-        </div>
-        <div class="wish-form">
-          <input id="wish-input" type="text" maxlength="70" aria-label="أمنية العام الجديد" />
-          <button id="launch-lantern-btn" type="button" class="btn-primary">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-lantern" /></svg>
-            <span id="launch-lantern-text"></span>
-          </button>
-        </div>
-      </div>
-
-      <div class="interactive-el ks-pill finale-dock">
-        <button id="open-wish-sheet-btn" type="button" class="btn-primary dock-btn">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-lantern" /></svg>
-          <span id="open-wish-text"></span>
-        </button>
-        <button id="play-butterflies-btn" type="button" class="btn-secondary dock-btn">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-butterfly" /></svg>
-          <span id="play-butterflies-text"></span>
-        </button>
-        <button id="save-keepsake-btn" type="button" class="btn-secondary dock-btn">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-image" /></svg>
-          <span id="save-keepsake-text"></span>
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Living Kitten Companion (Standard 7-pose rig upgraded to translate3d + dt + safeZones) -->
-  <div id="kitten-actor" class="is-hidden">
-    <div id="kitten-speech" class="hidden" role="status" aria-live="polite"></div>
-    <div id="kitten-sprite-wrap">
-      <div class="kitten-shadow" aria-hidden="true"></div>
-      <img id="kitten-img" src="assets/kitten.webp" alt="القطة المرافقة" class="kitten-idle" width="108" height="108" draggable="false" />
-      <button id="companion-butterfly-btn" type="button" aria-label="اللعب مع الفراشة">
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <defs>
-            <radialGradient id="cb-wing" cx="40%" cy="40%" r="65%">
-              <stop offset="0%" stop-color="#eef6ff" stop-opacity="0.92" />
-              <stop offset="48%" stop-color="#6ec6ff" stop-opacity="0.72" />
-              <stop offset="100%" stop-color="#19508a" stop-opacity="0.58" />
-            </radialGradient>
-          </defs>
-          <path d="M18 16 C12 7 3 8 5 16 C6 20 12 21 18 18 Z" fill="url(#cb-wing)" stroke="#eef6ff" stroke-opacity="0.5" stroke-width="0.6" />
-          <path d="M18 16 C24 7 33 8 31 16 C30 20 24 21 18 18 Z" fill="url(#cb-wing)" stroke="#eef6ff" stroke-opacity="0.5" stroke-width="0.6" />
-          <path d="M18 18 C11 19 8 27 13 28 C16 28 17 23 18 19 Z" fill="#6ec6ff" opacity="0.62" />
-          <path d="M18 18 C25 19 28 27 23 28 C20 28 19 23 18 19 Z" fill="#6ec6ff" opacity="0.62" />
-          <ellipse cx="18" cy="18" rx="1.5" ry="6" fill="#0b1c3a" />
-          <path d="M17.4 12.6 Q14 7.5 11.5 8.5 M18.6 12.6 Q22 7.5 24.5 8.5" stroke="#dceeff" stroke-width="0.9" fill="none" stroke-linecap="round" />
-        </svg>
-      </button>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Toast Banner (z-index: 95 in styles.css — fixed from broken z-95!) -->
-  <div id="toast-banner" class="ks-pill" role="status" aria-live="polite"></div>
+  <dialog id="journal-modal" class="world-dialog" closedby="any" aria-labelledby="journal-heading">
+    <div class="modal-card">
+      <h1 id="journal-heading" class="modal-title">أسرار ليلة ١/١</h1>
+      <div id="journal-list"></div>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <button id="btn-keepsake-journal" class="pill-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span id="keepsake-journal-label">بطاقة ذكرى</span>
+        </button>
+        <form method="dialog" style="margin:0;">
+          <button id="journal-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
 
-  <script type="module" src="app.js"></script>
+  <!-- 7 Compact Single-Row Stations -->
+  <nav id="vista-dock" class="vista-dock hud-glass" aria-label="المحطات">
+    <button class="station-btn is-active" type="button" data-vista="0" aria-pressed="true">الحديقة</button>
+    <button class="station-btn" type="button" data-vista="1" aria-pressed="false">البركة</button>
+    <button class="station-btn" type="button" data-vista="2" aria-pressed="false">الطاولة</button>
+    <button class="station-btn" type="button" data-vista="3" aria-pressed="false">الكعكة</button>
+    <button class="station-btn" type="button" data-vista="4" aria-pressed="false">الخريطة</button>
+    <button class="station-btn" type="button" data-vista="5" aria-pressed="false">الشرفة</button>
+    <button class="station-btn" type="button" data-vista="6" aria-pressed="false">الجلسة</button>
+  </nav>
+
+  <button id="context-lost-btn" class="hud-btn" type="button" hidden aria-label="إعادة التحميل">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+  </button>
+
+  <script type="module" src="./world-sandbox.bundle.js" fetchpriority="high"></script>
 </body>
 </html>

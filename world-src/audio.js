@@ -1,16 +1,39 @@
+export const MUSIC_TRACKS = [
+  { id: 'joy', src: 'audio/naba_midnight_joy.mp3', targetGain: 0.92 },
+  { id: 'kurdish', src: 'audio/drive_pus_u_pelas.mp3', targetGain: 0.44 },
+  { id: 'english', src: 'audio/drive_sweater_weather.mp3', targetGain: 0.50 },
+  { id: 'ambient', src: 'audio/warm_ambient.mp3', targetGain: 0.94 }
+];
+
 /**
- * Web Audio soundscape, music-box celesta loop, bird chirp, and real microphone breath detector.
- * Ambient sound starts muted until toggled on; mic starts only on explicit button tap.
+ * Shared Web Audio Engine (iOS Safari safe GainNode + Limiter + trackToken race guard)
+ * - 4 selectable music tracks (original joyful track + Drive Kurdish/English + warm ambient)
+ * - Smooth 600ms crossfading, automatic ducking for Crystal Music Box & Mic Breath Detector
+ * - Ambient synth pad softly fades out while any MP3 song is actively playing
+ * - Full SFX suite (celesta music box, fireworks, chimes, nightingale ambience, mic detector)
  */
-export function createWorldAudio() {
+export function createWorldAudio({ onMusicChange } = {}) {
   let ctx = null;
   let masterGain = null;
+  let musicBus = null;
+  let sfxBus = null;
+  let limiter = null;
   let padGain = null;
   let enabled = false;
   let padStarted = false;
   let musicBoxTimer = null;
   let musicBoxStep = 0;
   let musicBoxPlaying = false;
+
+  // Multi-track music state
+  let activeTrackId = MUSIC_TRACKS[0].id;
+  let musicPlaying = false;
+  let musicDucked = false;
+  let resumeMusicOnVisible = false;
+  let trackToken = 0;
+  const trackNodes = {}; // id -> { id, el, gain, source, wired, fadeTimer }
+  const MUSIC_BUS_NORMAL = 0.78;
+  const MUSIC_BUS_DUCKED = 0.18;
 
   // 3 delicate celesta music-box melodies (Hz)
   const MUSIC_BOX_MELODIES = [
@@ -32,19 +55,247 @@ export function createWorldAudio() {
   ];
   let musicBoxMelodyIdx = 0;
 
+  function emitMusicState() {
+    if (typeof onMusicChange === 'function') {
+      onMusicChange(getMusicState());
+    }
+  }
+
+  function getMusicState() {
+    return {
+      trackId: activeTrackId,
+      playing: musicPlaying,
+      muted: !enabled,
+      ducked: musicDucked
+    };
+  }
+
   function ensureContext() {
     if (ctx) return ctx;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     ctx = new AudioCtx();
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -2;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
+
+    musicBus = ctx.createGain();
+    musicBus.gain.value = musicDucked ? MUSIC_BUS_DUCKED : MUSIC_BUS_NORMAL;
+
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = 0.92;
+
+    musicBus.connect(limiter);
+    sfxBus.connect(limiter);
+    limiter.connect(masterGain);
     masterGain.connect(ctx.destination);
+
     padGain = ctx.createGain();
-    padGain.gain.value = 0.14;
-    padGain.connect(masterGain);
+    padGain.gain.value = 0.12;
+    padGain.connect(sfxBus);
+
+    Object.values(trackNodes).forEach(wireTrackElement);
     return ctx;
   }
+
+  function wireTrackElement(entry) {
+    if (!ctx || entry.wired) return;
+    try {
+      entry.source = ctx.createMediaElementSource(entry.el);
+      entry.gain = ctx.createGain();
+      entry.gain.gain.value = 0;
+      entry.source.connect(entry.gain);
+      entry.gain.connect(musicBus);
+      entry.el.volume = 1;
+      entry.wired = true;
+    } catch {
+      entry.wired = false;
+    }
+  }
+
+  function ensureTrack(id) {
+    if (trackNodes[id]) return trackNodes[id];
+    const def = MUSIC_TRACKS.find((t) => t.id === id) || MUSIC_TRACKS[0];
+    const el = new Audio();
+    el.src = def.src;
+    el.loop = true;
+    el.preload = 'none';
+    el.crossOrigin = 'anonymous';
+    el.playsInline = true;
+    el.volume = 1;
+    const entry = { id: def.id, el, gain: null, source: null, wired: false, fadeTimer: null };
+    trackNodes[def.id] = entry;
+    wireTrackElement(entry);
+    return entry;
+  }
+
+  function rampTrackGain(entry, targetVol, durationMs = 600, pauseAtZero = false) {
+    if (!entry) return;
+    if (entry.fadeTimer) { clearTimeout(entry.fadeTimer); entry.fadeTimer = null; }
+    const durS = Math.max(0.05, durationMs / 1000);
+    if (entry.wired && entry.gain && ctx) {
+      const now = ctx.currentTime;
+      try {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setValueAtTime(entry.gain.gain.value, now);
+        entry.gain.gain.linearRampToValueAtTime(targetVol, now + durS);
+      } catch {
+        entry.gain.gain.value = targetVol;
+      }
+      if (pauseAtZero && targetVol === 0) {
+        entry.fadeTimer = setTimeout(() => {
+          try { entry.el.pause(); } catch {}
+        }, durationMs + 50);
+      }
+      return;
+    }
+    const startVol = entry.el.volume;
+    const steps = 12;
+    let step = 0;
+    const tick = () => {
+      step++;
+      const k = Math.min(1, step / steps);
+      try { entry.el.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * k)); } catch {}
+      if (step < steps) entry.fadeTimer = setTimeout(tick, durationMs / steps);
+      else if (pauseAtZero && targetVol === 0) { try { entry.el.pause(); } catch {} }
+    };
+    tick();
+  }
+
+  function syncPadLevel() {
+    if (!padGain || !ctx) return;
+    const now = ctx.currentTime;
+    const tgt = (enabled && !musicPlaying) ? 0.12 : 0.0001;
+    try {
+      padGain.gain.cancelScheduledValues(now);
+      padGain.gain.setValueAtTime(Math.max(0.0001, padGain.gain.value), now);
+      padGain.gain.exponentialRampToValueAtTime(tgt, now + 0.65);
+    } catch {
+      padGain.gain.value = tgt;
+    }
+  }
+
+  function setMusicDucked(ducked) {
+    musicDucked = !!ducked;
+    if (musicBus && ctx) {
+      const now = ctx.currentTime;
+      const tgt = musicDucked ? MUSIC_BUS_DUCKED : MUSIC_BUS_NORMAL;
+      try {
+        musicBus.gain.cancelScheduledValues(now);
+        musicBus.gain.setValueAtTime(musicBus.gain.value, now);
+        musicBus.gain.linearRampToValueAtTime(tgt, now + 0.25);
+      } catch {
+        musicBus.gain.value = tgt;
+      }
+    }
+    emitMusicState();
+  }
+
+  function duckMusic(dropDb = -4.0, holdSec = 0.65) {
+    if (!ctx || !musicBus || !enabled || musicDucked) return;
+    const now = ctx.currentTime;
+    const target = MUSIC_BUS_NORMAL * Math.pow(10, dropDb / 20);
+    try {
+      musicBus.gain.cancelScheduledValues(now);
+      musicBus.gain.setValueAtTime(musicBus.gain.value, now);
+      musicBus.gain.linearRampToValueAtTime(target, now + 0.08);
+      musicBus.gain.linearRampToValueAtTime(target, now + 0.08 + holdSec);
+      musicBus.gain.linearRampToValueAtTime(MUSIC_BUS_NORMAL, now + 0.08 + holdSec + 0.30);
+    } catch {}
+  }
+
+  function selectTrack(id, autoPlay = true) {
+    const def = MUSIC_TRACKS.find((t) => t.id === id) || MUSIC_TRACKS[0];
+    if (autoPlay && !enabled) {
+      setEnabled(true);
+    } else {
+      ensureContext();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
+
+    const trackGain = def.targetGain ?? 0.90;
+    const existing = trackNodes[def.id];
+    if (autoPlay && def.id === activeTrackId && musicPlaying && existing && !existing.el.paused) {
+      existing.el.muted = !enabled;
+      rampTrackGain(existing, trackGain, 320, false);
+      syncPadLevel();
+      emitMusicState();
+      return;
+    }
+
+    const myToken = ++trackToken;
+    activeTrackId = def.id;
+
+    if (!autoPlay) {
+      musicPlaying = false;
+      Object.values(trackNodes).forEach((entry) => rampTrackGain(entry, 0, 380, true));
+      syncPadLevel();
+      emitMusicState();
+      return;
+    }
+
+    musicPlaying = true;
+    syncPadLevel();
+    emitMusicState();
+
+    Object.values(trackNodes).forEach((entry) => {
+      if (entry.id !== def.id) rampTrackGain(entry, 0, 600, true);
+    });
+
+    const next = ensureTrack(def.id);
+    next.el.muted = !enabled;
+    const p = next.el.play();
+    const onOk = () => {
+      if (myToken !== trackToken || !musicPlaying || activeTrackId !== def.id) {
+        try { next.el.pause(); } catch {}
+        return;
+      }
+      rampTrackGain(next, trackGain, 600, false);
+    };
+    if (p && typeof p.then === 'function') {
+      p.then(onOk).catch(() => {
+        if (myToken === trackToken) {
+          musicPlaying = false;
+          syncPadLevel();
+          emitMusicState();
+        }
+      });
+    } else {
+      onOk();
+    }
+  }
+
+  function toggleMusicPlay() {
+    ensureContext();
+    if (!musicPlaying || !enabled) {
+      if (!enabled) setEnabled(true);
+      selectTrack(activeTrackId, true);
+    } else {
+      const myToken = ++trackToken;
+      musicPlaying = false;
+      Object.values(trackNodes).forEach((entry) => rampTrackGain(entry, 0, 320, true));
+      syncPadLevel();
+      emitMusicState();
+      void myToken;
+    }
+    return musicPlaying;
+  }
+
+  function stepTrack(delta) {
+    const idx = MUSIC_TRACKS.findIndex((t) => t.id === activeTrackId);
+    const nextIdx = ((idx < 0 ? 0 : idx) + delta + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
+    selectTrack(MUSIC_TRACKS[nextIdx].id, true);
+    return MUSIC_TRACKS[nextIdx].id;
+  }
+
+  function nextTrack() { return stepTrack(1); }
+  function prevTrack() { return stepTrack(-1); }
 
   function startPad() {
     if (!ctx || padStarted) return;
@@ -91,8 +342,8 @@ export function createWorldAudio() {
     g2.gain.setValueAtTime(0.0001, now);
     g2.gain.exponentialRampToValueAtTime(0.025, now + 0.008);
     g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-    o1.connect(g1); g1.connect(masterGain);
-    o2.connect(g2); g2.connect(masterGain);
+    o1.connect(g1); g1.connect(sfxBus || masterGain);
+    o2.connect(g2); g2.connect(sfxBus || masterGain);
     o1.start(now); o2.start(now);
     o1.stop(now + 1.6); o2.stop(now + 0.7);
   }
@@ -124,6 +375,7 @@ export function createWorldAudio() {
 
   function playMusicBox(on) {
     musicBoxPlaying = !!on;
+    setMusicDucked(musicBoxPlaying);
     if (musicBoxPlaying) {
       if (enabled) startMusicBoxTimer();
     } else {
@@ -142,10 +394,13 @@ export function createWorldAudio() {
     } else {
       stopMusicBoxTimer();
     }
+    Object.values(trackNodes).forEach((entry) => { entry.el.muted = !enabled; });
+    syncPadLevel();
     const now = ctx.currentTime;
     masterGain.gain.cancelScheduledValues(now);
     masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
-    masterGain.gain.exponentialRampToValueAtTime(enabled ? 0.55 : 0.0001, now + 0.35);
+    masterGain.gain.exponentialRampToValueAtTime(enabled ? 0.72 : 0.0001, now + 0.35);
+    emitMusicState();
     return enabled;
   }
 
@@ -168,7 +423,7 @@ export function createWorldAudio() {
     g.gain.exponentialRampToValueAtTime(0.16, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxBus || masterGain);
     osc.start(now);
     osc.stop(now + 1.45);
   }
@@ -186,7 +441,7 @@ export function createWorldAudio() {
       g.gain.exponentialRampToValueAtTime(0.10, now + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
       osc.connect(g);
-      g.connect(masterGain);
+      g.connect(sfxBus || masterGain);
       osc.start(now);
       osc.stop(now + 0.15);
     });
@@ -212,7 +467,7 @@ export function createWorldAudio() {
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
     src.connect(bp);
     bp.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxBus || masterGain);
     src.start(now);
     src.stop(now + 0.7);
   }
@@ -236,7 +491,7 @@ export function createWorldAudio() {
     g.gain.setValueAtTime(0.0001, now);
     g.gain.exponentialRampToValueAtTime(0.065, now + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
-    o.connect(g); g.connect(masterGain);
+    o.connect(g); g.connect(sfxBus || masterGain);
     o.start(now); o.stop(now + 0.75);
   }
 
@@ -251,7 +506,7 @@ export function createWorldAudio() {
     g.gain.setValueAtTime(0.0001, now);
     g.gain.exponentialRampToValueAtTime(0.09, now + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-    o.connect(g); g.connect(masterGain);
+    o.connect(g); g.connect(sfxBus || masterGain);
     o.start(now); o.stop(now + 0.36);
     setTimeout(() => playChime(523.25), 90);
     setTimeout(() => playChime(659.25), 180);
@@ -269,7 +524,7 @@ export function createWorldAudio() {
     bGain.gain.setValueAtTime(0.0001, now);
     bGain.gain.exponentialRampToValueAtTime(isHero ? 0.28 : 0.18, now + 0.015);
     bGain.gain.exponentialRampToValueAtTime(0.0001, now + (isHero ? 0.64 : 0.42));
-    boom.connect(bGain); bGain.connect(masterGain);
+    boom.connect(bGain); bGain.connect(sfxBus || masterGain);
     boom.start(now); boom.stop(now + 0.68);
 
     // Filtered crackle tail
@@ -288,7 +543,7 @@ export function createWorldAudio() {
     bp.Q.value = 0.8;
     const nGain = ctx.createGain();
     nGain.gain.value = isHero ? 0.16 : 0.09;
-    noise.connect(bp); bp.connect(nGain); nGain.connect(masterGain);
+    noise.connect(bp); bp.connect(nGain); nGain.connect(sfxBus || masterGain);
     noise.start(now);
 
     if (isHero) {
@@ -310,7 +565,7 @@ export function createWorldAudio() {
     sg.gain.setValueAtTime(0.0001, now);
     sg.gain.linearRampToValueAtTime(0.14, now + 0.65);
     sg.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-    swell.connect(sg); sg.connect(masterGain);
+    swell.connect(sg); sg.connect(sfxBus || masterGain);
     swell.start(now); swell.stop(now + 2.9);
 
     [261.63, 392.00, 493.88, 587.33, 659.25, 783.99].forEach((f, idx) => {
@@ -343,7 +598,7 @@ export function createWorldAudio() {
       g.gain.setValueAtTime(0.0001, now + idx * 0.085);
       g.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.085 + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.34);
-      o.connect(g); g.connect(masterGain);
+      o.connect(g); g.connect(sfxBus || masterGain);
       o.start(now + idx * 0.085); o.stop(now + idx * 0.085 + 0.36);
     });
   }
@@ -373,7 +628,7 @@ export function createWorldAudio() {
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(0.032, t + 0.025);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        o.connect(g); g.connect(masterGain);
+        o.connect(g); g.connect(sfxBus || masterGain);
         o.start(t); o.stop(t + 0.20);
       });
       scheduleNextNightingale();
@@ -398,7 +653,7 @@ export function createWorldAudio() {
     lp.frequency.value = 340;
     windGain = ctx.createGain();
     windGain.gain.value = 0.0001;
-    src.connect(lp); lp.connect(windGain); windGain.connect(masterGain);
+    src.connect(lp); lp.connect(windGain); windGain.connect(sfxBus || masterGain);
     src.start();
     windNode = src;
   }
@@ -422,13 +677,46 @@ export function createWorldAudio() {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) {
+      resumeMusicOnVisible = musicPlaying;
       stopMusicBoxTimer();
       if (birdAmbTimer) { clearTimeout(birdAmbTimer); birdAmbTimer = null; }
+      Object.values(trackNodes).forEach((entry) => {
+        if (entry.fadeTimer) { clearTimeout(entry.fadeTimer); entry.fadeTimer = null; }
+        try { entry.el.pause(); } catch {}
+      });
       if (ctx.state === 'running') ctx.suspend().catch(() => {});
     } else if (enabled) {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       if (musicBoxPlaying) startMusicBoxTimer();
       if (sanctuaryActive) scheduleNextNightingale();
+      if (resumeMusicOnVisible && musicPlaying) {
+        const myToken = trackToken;
+        const def = MUSIC_TRACKS.find((t) => t.id === activeTrackId) || MUSIC_TRACKS[0];
+        const entry = trackNodes[def.id];
+        if (entry) {
+          entry.el.muted = !enabled;
+          if (entry.wired && entry.gain) {
+            try {
+              const now = ctx.currentTime;
+              entry.gain.gain.cancelScheduledValues(now);
+              entry.gain.gain.setValueAtTime(0.001, now);
+            } catch {}
+          } else {
+            try { entry.el.volume = 0.001; } catch {}
+          }
+          const p = entry.el.play();
+          const finishResume = () => {
+            if (myToken !== trackToken || !musicPlaying || activeTrackId !== def.id || document.hidden) {
+              try { entry.el.pause(); } catch {}
+              return;
+            }
+            rampTrackGain(entry, def.targetGain ?? 0.90, 480, false);
+          };
+          if (p && typeof p.then === 'function') p.then(finishResume).catch(() => {});
+          else finishResume();
+        }
+      }
+      resumeMusicOnVisible = false;
     }
   });
 
@@ -436,6 +724,13 @@ export function createWorldAudio() {
     enable,
     toggle,
     isEnabled: () => enabled,
+    selectTrack,
+    nextTrack,
+    prevTrack,
+    toggleMusicPlay,
+    setMusicDucked,
+    duckMusic,
+    getMusicState,
     playChime,
     playWhoosh,
     playLanternArp,

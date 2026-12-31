@@ -7,30 +7,35 @@ import * as THREE from 'three';
  */
 const CONSTELLATIONS = [
   {
+    key: 'orion',
     name: 'Orion',
     ar: 'الجبّار',
     stars: [[0.18, 0.24], [0.27, 0.26], [0.20, 0.35], [0.23, 0.34], [0.26, 0.33], [0.18, 0.45], [0.28, 0.44]],
     links: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]]
   },
   {
+    key: 'pleiades',
     name: 'Pleiades',
     ar: 'الثريّا',
     stars: [[0.33, 0.14], [0.35, 0.12], [0.38, 0.14], [0.37, 0.18], [0.32, 0.18], [0.40, 0.16]],
     links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [2, 5]]
   },
   {
+    key: 'sirius',
     name: 'Sirius',
     ar: 'الشعرى',
     stars: [[0.27, 0.61], [0.33, 0.68], [0.23, 0.72]],
     links: [[0, 1], [0, 2], [1, 2]]
   },
   {
+    key: 'cassiopeia',
     name: 'Cassiopeia',
     ar: 'ذات الكرسي',
     stars: [[0.66, 0.22], [0.70, 0.16], [0.75, 0.23], [0.79, 0.15], [0.84, 0.21]],
     links: [[0, 1], [1, 2], [2, 3], [3, 4]]
   },
   {
+    key: 'ursaMajor',
     name: 'UrsaMajor',
     ar: 'الدب الأكبر',
     stars: [[0.67, 0.56], [0.72, 0.59], [0.76, 0.62], [0.79, 0.67], [0.86, 0.68], [0.85, 0.74], [0.78, 0.73]],
@@ -38,7 +43,7 @@ const CONSTELLATIONS = [
   }
 ];
 
-function drawStarMapCanvas(canvas, progress = 1.0) {
+function drawStarMapCanvas(canvas, progress = 1.0, dateCapText = 'سماء العراق — ١/١/٢٠٢٧', dir = 'rtl') {
   const ctx = canvas.getContext('2d');
   const s = canvas.width;
   ctx.clearRect(0, 0, s, s);
@@ -83,9 +88,12 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
   if (progress > 0.12) {
     ctx.globalAlpha = Math.min(1, (progress - 0.12) * 2.2);
     ctx.fillStyle = '#8F6320';
-    ctx.font = 'bold 24px "Amiri", "Noto Naskh Arabic", Georgia, serif';
+    ctx.direction = dir;
+    ctx.font = dir === 'ltr'
+      ? '600 24px "Cormorant Garamond", Georgia, serif'
+      : 'bold 24px "Amiri", "Noto Naskh Arabic", Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('سماء العراق — ١/١/٢٠٢٧', cx, s - 48);
+    ctx.fillText(dateCapText, cx, s - 48);
   }
   ctx.restore();
 
@@ -126,23 +134,31 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
   });
 }
 
-function createSkyLabelSprite(text, scaleW = 4.6, fontSize = 24) {
+function createSkyLabelSprite(text, scaleW = 4.6, fontSize = 24, dir = 'rtl') {
   const c = document.createElement('canvas');
   c.width = 320;
   c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 320, 64);
-  ctx.font = `600 ${fontSize}px "Amiri", "Noto Naskh Arabic", Georgia, serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.direction = 'rtl';
-  ctx.shadowColor = 'rgba(10, 8, 6, 0.90)';
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = '#F6E2B8';
-  ctx.fillText(text, 160, 32);
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+
+  function draw(nextText, nextFontSize = fontSize, nextDir = dir) {
+    ctx.clearRect(0, 0, 320, 64);
+    ctx.font = nextDir === 'ltr'
+      ? `600 ${nextFontSize}px "Cormorant Garamond", Georgia, serif`
+      : `600 ${nextFontSize}px "Amiri", "Noto Naskh Arabic", Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = nextDir;
+    ctx.shadowColor = 'rgba(10, 8, 6, 0.90)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#F6E2B8';
+    ctx.fillText(nextText || '', 160, 32);
+    tex.needsUpdate = true;
+  }
+
+  draw(text, fontSize, dir);
+
   const mat = new THREE.SpriteMaterial({
     map: tex,
     transparent: true,
@@ -153,7 +169,7 @@ function createSkyLabelSprite(text, scaleW = 4.6, fontSize = 24) {
   });
   const sp = new THREE.Sprite(mat);
   sp.scale.set(scaleW, scaleW * 0.2, 1);
-  return { sprite: sp, mat };
+  return { sprite: sp, mat, tex, draw };
 }
 
 function createWishLanternTexture(wishText) {
@@ -174,11 +190,14 @@ function createWishLanternTexture(wishText) {
   ctx.fillRect(0, 238, 512, 6);
 
   const text = (wishText || '').trim().slice(0, 88);
+  const isRtl = /[\u0600-\u06FF]/.test(text);
   ctx.fillStyle = '#3C1E0B';
-  ctx.font = 'bold 28px "Amiri", "Vazirmatn", Georgia, serif';
+  ctx.font = isRtl
+    ? 'bold 28px "Amiri", "Vazirmatn", Georgia, serif'
+    : '600 26px "Cormorant Garamond", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.direction = 'rtl';
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
 
   const words = text.split(/\s+/);
   const lines = [];
@@ -417,6 +436,9 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
   const skyStars = [];
   const skyFilaments = [];
   const skyLabelMats = [];
+  const skyLabelRefs = [];
+  let currentDateCap = 'سماء العراق — ١/١/٢٠٢٧';
+  let currentDir = 'rtl';
   let starCounter = 0;
 
   CONSTELLATIONS.forEach((con) => {
@@ -459,10 +481,11 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
     });
 
     if (con.ar) {
-      const { sprite, mat } = createSkyLabelSprite(con.ar, 4.4, 24);
-      sprite.position.copy(centroid).addScaledVector(skyUp, -1.65);
-      skyMapGroup.add(sprite);
-      skyLabelMats.push(mat);
+      const label = createSkyLabelSprite(con.ar, 4.4, 24, 'rtl');
+      label.sprite.position.copy(centroid).addScaledVector(skyUp, -1.65);
+      skyMapGroup.add(label.sprite);
+      skyLabelMats.push(label.mat);
+      skyLabelRefs.push({ key: con.key, label, fontSize: 24 });
     }
   });
 
@@ -478,8 +501,8 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
   skyMapGroup.add(makeAstroRing(0.16, 0.24, 0.016));
   skyMapGroup.add(makeAstroRing(0.39, 0.42, 0.014));
 
-  const dateCap = createSkyLabelSprite('سماء العراق — ١/١/٢٠٢٧', 7.4, 26);
-  dateCap.sprite.position.copy(skyAnchor(0.5, 0.85));
+  const dateCap = createSkyLabelSprite(currentDateCap, 6.4, 25, 'rtl');
+  dateCap.sprite.position.copy(skyAnchor(0.46, 0.84));
   skyMapGroup.add(dateCap.sprite);
   skyLabelMats.push(dateCap.mat);
 
@@ -693,7 +716,7 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
       bookLight.intensity = 0.85;
       if (lastDrawProg < 1) {
         lastDrawProg = 1;
-        drawStarMapCanvas(mapCanvas, 1.0);
+        drawStarMapCanvas(mapCanvas, 1.0, currentDateCap, currentDir);
         mapTex.needsUpdate = true;
       }
       pageMat.emissiveIntensity = 0.92;
@@ -824,7 +847,7 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
       const drawProg = THREE.MathUtils.clamp((rt - 1.10) / 2.70, 0, 1);
       if (Math.abs(drawProg - lastDrawProg) > 0.03 || (drawProg === 1 && lastDrawProg !== 1)) {
         lastDrawProg = drawProg;
-        drawStarMapCanvas(mapCanvas, drawProg);
+        drawStarMapCanvas(mapCanvas, drawProg, currentDateCap, currentDir);
         mapTex.needsUpdate = true;
       }
       pageMat.emissiveIntensity = 0.16 + drawProg * 0.78;
@@ -1023,9 +1046,22 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
     }
   }
 
+  function setLanguage(lang, skyLabels) {
+    if (!skyLabels) return;
+    currentDir = lang === 'en' ? 'ltr' : 'rtl';
+    currentDateCap = skyLabels.dateCap || currentDateCap;
+    skyLabelRefs.forEach(({ key, label, fontSize }) => {
+      if (skyLabels[key]) label.draw(skyLabels[key], fontSize, currentDir);
+    });
+    dateCap.draw(currentDateCap, 25, currentDir);
+    drawStarMapCanvas(mapCanvas, Math.max(0.08, lastDrawProg > 0 ? lastDrawProg : 0.08), currentDateCap, currentDir);
+    mapTex.needsUpdate = true;
+  }
+
   return {
     update,
     setPreset,
+    setLanguage,
     syncConsoleAnchor,
     triggerStarMap,
     finishRisingPaper,
