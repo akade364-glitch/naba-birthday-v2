@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>3D World</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090b12'/%3E%3Cpath d='M21 20.5a8 8 0 1 1-9.5-9.5 6.4 6.4 0 0 0 9.5 9.5z' fill='%23E5B973'/%3E%3Ccircle cx='21' cy='10' r='1.6' fill='%23FFF4DC'/%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b12;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100dvw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+    #world-canvas:active { cursor: grabbing; }
+
+    .hud-glass {
+      background: rgba(16, 18, 28, 0.42);
+      border: 1px solid rgba(255, 246, 230, 0.16);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    .hud-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 230, 0.14);
+      background: rgba(16, 18, 28, 0.42);
+      color: rgba(250, 244, 234, 0.88);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease, opacity 0.22s ease;
+    }
+
+    .hud-btn:active { transform: scale(0.91); }
+    .hud-btn:focus-visible {
+      outline: 2px solid rgba(242, 206, 138, 0.9);
+      outline-offset: 2px;
+    }
+    .hud-btn.is-active {
+      border-color: rgba(242, 206, 138, 0.62);
+      background: rgba(242, 206, 138, 0.18);
+      color: #fff6e6;
+    }
+
+    .hud-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Top-start: 3 silent mood color dots */
+    .mood-dock {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      inset-inline-start: calc(14px + env(safe-area-inset-left));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .mood-dot-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .mood-dot-btn:focus-visible {
+      outline: 2px solid rgba(242, 206, 138, 0.9);
+      outline-offset: 1px;
+    }
+    .mood-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.22);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .mood-dot-btn.is-active .mood-swatch {
+      transform: scale(1.24);
+      box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.92), 0 0 12px var(--swatch);
+    }
+
+    /* Top-end: audio + contextual action */
+    .top-actions {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      inset-inline-end: calc(14px + env(safe-area-inset-right));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #btn-audio .icon-sound-on { display: none; }
+    #btn-audio.is-active .icon-sound-on { display: block; }
+    #btn-audio.is-active .icon-sound-off { display: none; }
+
+    #btn-context .icon-lantern { display: block; }
+    #btn-context .icon-flame { display: none; }
+    #btn-context[data-mode="candles"] .icon-lantern { display: none; }
+    #btn-context[data-mode="candles"] .icon-flame { display: block; }
+    #btn-context.is-candles-out { opacity: 0.62; }
+
+    /* Mid-end: one-handed zoom & panoramic overview dock */
+    .zoom-dock {
+      position: fixed;
+      top: 50%;
+      inset-inline-end: calc(14px + env(safe-area-inset-right));
+      transform: translateY(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Bottom-center: vista navigation */
+    .vista-dock {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      direction: ltr;
+    }
+
+    .vista-dock .hud-btn {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .vista-dots {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 2px;
+    }
+
+    .vista-dot-btn {
+      width: 30px;
+      height: 36px;
+      border: 0;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .vista-dot-btn:focus-visible {
+      outline: 2px solid rgba(242, 206, 138, 0.9);
+      border-radius: 999px;
+    }
+    .vista-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(250, 244, 234, 0.34);
+      transition: width 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
+    }
+    .vista-dot-btn.is-active .vista-dot {
+      width: 20px;
+      background: rgba(245, 214, 152, 0.96);
+      box-shadow: 0 0 10px rgba(245, 214, 152, 0.55);
+    }
+
+    /* Silent pulsing orb loading veil (zero text) */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 45%, #171824 0%, #090b12 72%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #loading-veil.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .orb-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(242, 206, 138, 0.22);
+      border-top-color: rgba(245, 214, 152, 0.9);
+      box-shadow: 0 0 28px rgba(242, 206, 138, 0.16);
+      animation: orb-spin 1.1s linear infinite, orb-pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes orb-spin { to { transform: rotate(360deg); } }
+    @keyframes orb-pulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    #context-lost-btn {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      width: 56px;
+      height: 56px;
+    }
+    #context-lost-btn[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="world-canvas" aria-label="Interactive 3D world"></canvas>
+
+  <div class="mood-dock hud-glass" role="group" aria-label="Atmosphere presets">
+    <button class="mood-dot-btn is-active" type="button" data-preset="orangery" aria-label="Ivory Orangery" aria-pressed="true">
+      <span class="mood-swatch" style="--swatch:#E5B973"></span>
+    </button>
+    <button class="mood-dot-btn" type="button" data-preset="courtyard" aria-label="Velvet Courtyard" aria-pressed="false">
+      <span class="mood-swatch" style="--swatch:#D46674"></span>
+    </button>
+    <button class="mood-dot-btn" type="button" data-preset="botanical" aria-label="Botanical Dusk" aria-pressed="false">
+      <span class="mood-swatch" style="--swatch:#5FA686"></span>
+    </button>
+  </div>
+
+  <div class="top-actions">
+    <button id="btn-context" class="hud-btn" type="button" data-mode="lantern" aria-label="Launch sky lantern">
+      <svg class="icon-lantern" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 6h8l2 5-1.5 7h-9L6 11l2-5z" />
+        <path d="M9.5 18.5v2h5v-2" />
+        <path d="M12 11.5v3" />
+      </svg>
+      <svg class="icon-flame" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3c2.5 3.6 5 6.4 5 10a5 5 0 1 1-10 0c0-2.2 1.2-4.2 2.4-5.7.2 1.7 1.1 2.7 1.9 2.9-.3-2.5.1-4.8.7-7.2z" />
+      </svg>
+    </button>
+    <button id="btn-audio" class="hud-btn" type="button" aria-label="Toggle sound" aria-pressed="false">
+      <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <path d="M21 9l-6 6" />
+        <path d="M15 9l6 6" />
+      </svg>
+      <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M18.8 5.6a9 9 0 0 1 0 12.8" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="zoom-dock" role="group" aria-label="Camera zoom">
+    <button id="btn-zoom-in" class="hud-btn" type="button" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </svg>
+    </button>
+    <button id="btn-zoom-out" class="hud-btn" type="button" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12h14" />
+      </svg>
+    </button>
+    <button id="btn-overview" class="hud-btn" type="button" aria-label="Panoramic overview" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" />
+        <polygon points="15.5 8.5 13.6 13.6 8.5 15.5 10.4 10.4 15.5 8.5" />
+      </svg>
+    </button>
+  </div>
+
+  <nav class="vista-dock hud-glass" aria-label="Views">
+    <button id="btn-prev" class="hud-btn" type="button" aria-label="Previous view">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+    <div class="vista-dots">
+      <button class="vista-dot-btn is-active" type="button" data-vista="0" aria-label="Garden view" aria-pressed="true"><span class="vista-dot"></span></button>
+      <button class="vista-dot-btn" type="button" data-vista="1" aria-label="Entrance view" aria-pressed="false"><span class="vista-dot"></span></button>
+      <button class="vista-dot-btn" type="button" data-vista="2" aria-label="Table view" aria-pressed="false"><span class="vista-dot"></span></button>
+      <button class="vista-dot-btn" type="button" data-vista="3" aria-label="Terrace view" aria-pressed="false"><span class="vista-dot"></span></button>
+    </div>
+    <button id="btn-next" class="hud-btn" type="button" aria-label="Next view">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+  </nav>
+
+  <div id="loading-veil" aria-hidden="true">
+    <div class="orb-ring"></div>
+  </div>
+
+  <button id="context-lost-btn" class="hud-btn" type="button" hidden aria-label="Reload">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  </button>
+
+  <script type="module" src="./world-sandbox.bundle.js"></script>
+</body>
+</html>

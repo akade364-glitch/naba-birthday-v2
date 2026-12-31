@@ -6,3 +6,5 @@
 - **Cat Sound Effects (`audio/cat_purr.*`, `audio/cat_meow.*`):** Public-domain CC0 clips curated via `earshot` SFX pipeline, with Web Audio positive-phase fallback.
 - **Design & Typography Guidance:** Guided by `unslop` (CC BY 4.0, Damir Sokolovsky `@heydamir`), `kurdish-sorani-writing`, `anti-ai-writing`, and `modern-web-guidance`.
 - **Fonts:** Google Fonts — `Amiri`, `Cormorant Garamond`, `Plus Jakarta Sans`, `Readex Pro`, and `Vazirmatn` (SIL Open Font License).
+- **3D World PBR Textures & HDRI (`world-assets/`):** Real CC0 assets from [Poly Haven](https://polyhaven.com) — `aarfontein_night` (1K HDRI), `american_walnut_veneer`, `cobblestone_01`, and `velour_velvet` (converted to 1K WebP). Powered by [Three.js](https://threejs.org) (`r188`, MIT License).
+
