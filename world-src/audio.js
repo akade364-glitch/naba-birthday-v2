@@ -265,20 +265,20 @@ export function createWorldAudio() {
     const bGain = ctx.createGain();
     boom.type = 'sine';
     boom.frequency.setValueAtTime(isHero ? 140 : 118, now);
-    boom.frequency.exponentialRampToValueAtTime(34, now + (isHero ? 0.52 : 0.34));
+    boom.frequency.exponentialRampToValueAtTime(34, now + (isHero ? 0.58 : 0.36));
     bGain.gain.setValueAtTime(0.0001, now);
     bGain.gain.exponentialRampToValueAtTime(isHero ? 0.28 : 0.18, now + 0.015);
-    bGain.gain.exponentialRampToValueAtTime(0.0001, now + (isHero ? 0.56 : 0.38));
+    bGain.gain.exponentialRampToValueAtTime(0.0001, now + (isHero ? 0.64 : 0.42));
     boom.connect(bGain); bGain.connect(masterGain);
-    boom.start(now); boom.stop(now + 0.6);
+    boom.start(now); boom.stop(now + 0.68);
 
     // Filtered crackle tail
-    const dur = isHero ? 0.85 : 0.52;
+    const dur = isHero ? 1.05 : 0.56;
     const len = Math.floor(ctx.sampleRate * dur);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.34));
     }
     const noise = ctx.createBufferSource();
     noise.buffer = buf;
@@ -293,8 +293,129 @@ export function createWorldAudio() {
 
     if (isHero) {
       [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
-        setTimeout(() => playChime(f), 110 + idx * 95);
+        setTimeout(() => playChime(f), 140 + idx * 140);
       });
+    }
+  }
+
+  function playDramaticArrival() {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    // Soft low warm velvet swell
+    const swell = ctx.createOscillator();
+    const sg = ctx.createGain();
+    swell.type = 'sine';
+    swell.frequency.setValueAtTime(130.81, now);
+    swell.frequency.exponentialRampToValueAtTime(174.61, now + 1.8);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(0.14, now + 0.65);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+    swell.connect(sg); sg.connect(masterGain);
+    swell.start(now); swell.stop(now + 2.9);
+
+    [261.63, 392.00, 493.88, 587.33, 659.25, 783.99].forEach((f, idx) => {
+      setTimeout(() => triggerCelestaNote(f), 180 + idx * 145);
+    });
+  }
+
+  function playHeartChime() {
+    if (!enabled || !ctx) return;
+    playChime(523.25);
+    setTimeout(() => playChime(659.25), 160);
+  }
+
+  function playMeteorWish() {
+    if (!enabled || !ctx) return;
+    [1318.51, 1174.66, 987.77, 1046.50, 1567.98].forEach((f, idx) => {
+      setTimeout(() => playStarSparkle(idx + 1), idx * 95);
+    });
+  }
+
+  function playButterflyFlutter() {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    [1174.66, 1479.98].forEach((f, idx) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, now + idx * 0.085);
+      o.frequency.exponentialRampToValueAtTime(f * 1.06, now + idx * 0.085 + 0.14);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.085);
+      g.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.085 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.34);
+      o.connect(g); g.connect(masterGain);
+      o.start(now + idx * 0.085); o.stop(now + idx * 0.085 + 0.36);
+    });
+  }
+
+  // Gentle distant nightingale ambience for Sanctuary & Garden
+  let sanctuaryActive = false;
+  let birdAmbTimer = null;
+  let windNode = null;
+  let windGain = null;
+
+  function scheduleNextNightingale() {
+    if (birdAmbTimer) { clearTimeout(birdAmbTimer); birdAmbTimer = null; }
+    if (!sanctuaryActive || !enabled || document.hidden) return;
+    const waitMs = 4500 + Math.random() * 4000;
+    birdAmbTimer = setTimeout(() => {
+      if (!sanctuaryActive || !enabled || document.hidden || !ctx) return;
+      const base = 1650 + Math.random() * 520;
+      const pattern = Math.random() < 0.5 ? [0, 0.19, 0.41] : [0, 0.22];
+      pattern.forEach((off, i) => {
+        const t = ctx.currentTime + off;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        const f0 = base * (i === 1 ? 1.18 : i === 2 ? 1.06 : 1.0);
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f0 * (i === 2 ? 0.90 : 1.14), t + 0.14);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.032, t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g); g.connect(masterGain);
+        o.start(t); o.stop(t + 0.20);
+      });
+      scheduleNextNightingale();
+    }, waitMs);
+  }
+
+  function ensureWindWhisper() {
+    if (!ctx || windNode) return;
+    const len = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      last = (last + 0.03 * (Math.random() * 2 - 1)) / 1.03;
+      d[i] = last * 1.4;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 340;
+    windGain = ctx.createGain();
+    windGain.gain.value = 0.0001;
+    src.connect(lp); lp.connect(windGain); windGain.connect(masterGain);
+    src.start();
+    windNode = src;
+  }
+
+  function setSanctuaryAmbience(active) {
+    sanctuaryActive = !!active;
+    if (birdAmbTimer) { clearTimeout(birdAmbTimer); birdAmbTimer = null; }
+    if (!ctx) return;
+    ensureWindWhisper();
+    if (windGain) {
+      const now = ctx.currentTime;
+      windGain.gain.cancelScheduledValues(now);
+      windGain.gain.setValueAtTime(Math.max(0.0001, windGain.gain.value), now);
+      windGain.gain.exponentialRampToValueAtTime(sanctuaryActive && enabled ? 0.12 : 0.0001, now + 0.8);
+    }
+    if (sanctuaryActive && enabled && !document.hidden) {
+      scheduleNextNightingale();
     }
   }
 
@@ -302,10 +423,12 @@ export function createWorldAudio() {
     if (!ctx) return;
     if (document.hidden) {
       stopMusicBoxTimer();
+      if (birdAmbTimer) { clearTimeout(birdAmbTimer); birdAmbTimer = null; }
       if (ctx.state === 'running') ctx.suspend().catch(() => {});
     } else if (enabled) {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       if (musicBoxPlaying) startMusicBoxTimer();
+      if (sanctuaryActive) scheduleNextNightingale();
     }
   });
 
@@ -322,7 +445,12 @@ export function createWorldAudio() {
     getMusicBoxMelody: () => musicBoxMelodyIdx,
     playFireworkBurst,
     playSliceSound,
-    playStarSparkle
+    playStarSparkle,
+    playDramaticArrival,
+    playHeartChime,
+    playMeteorWish,
+    playButterflyFlutter,
+    setSanctuaryAmbience
   };
 }
 

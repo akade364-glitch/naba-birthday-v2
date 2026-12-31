@@ -23,16 +23,19 @@ import {
 } from './shaders.js';
 
 export const CAT_ANCHOR_POINTS = {
-  garden: new THREE.Vector3(0.35, 0.0, 6.4),
-  pond: new THREE.Vector3(-1.32, 0.0, 8.35),
+  garden: new THREE.Vector3(0.48, 0.0, 7.6),
+  pond: new THREE.Vector3(-1.85, 0.0, 8.55),
   entrance: new THREE.Vector3(-0.68, 0.24, 3.25),
-  table: new THREE.Vector3(0.42, 0.24, 1.18),
-  tableSide: new THREE.Vector3(0.42, 0.24, 1.18),
-  cake: new THREE.Vector3(-0.42, 0.24, 1.08),
-  starmap: new THREE.Vector3(1.55, 0.24, -2.55),
-  lectern: new THREE.Vector3(1.55, 0.24, -2.55),
-  terrace: new THREE.Vector3(0.52, 0.24, -7.65)
+  table: new THREE.Vector3(-0.92, 0.24, 1.85),
+  tableSide: new THREE.Vector3(-0.92, 0.24, 1.85),
+  cake: new THREE.Vector3(-0.62, 0.24, 0.85),
+  starmap: new THREE.Vector3(1.95, 0.24, -2.35),
+  lectern: new THREE.Vector3(1.95, 0.24, -2.35),
+  terrace: new THREE.Vector3(0.62, 0.24, -7.25),
+  sanctuary: new THREE.Vector3(-0.22, 0.04, -14.55)
 };
+
+export const SANCTUARY_CENTER = new THREE.Vector3(-0.3, 0.0, -14.2);
 
 function seededRand(seed) {
   let s = seed >>> 0;
@@ -59,17 +62,18 @@ function normForMerge(g) {
 
 /**
  * Compute exact terrain elevation (meters). Flattened strictly to 0 around path,
- * pavilion/terrace deck, and moonlit pond so zero terrain pokes through floor!
+ * pavilion/terrace deck, moonlit pond, and the Moonlit Tulip & Rose Sanctuary.
  */
 export function getTerrainHeight(x, z) {
   const inDeck = Math.abs(x) < 5.8 && z > -9.6 && z < 4.7;
   const inPath = Math.abs(x) < 1.85 && z >= 4.0 && z <= 14.5;
   const dPond = Math.hypot(x - (-3.2), z - 8.9);
+  const dSanctuary = Math.hypot(x - (-0.3), z - (-14.2));
   if (dPond < 1.78) {
     const edge = THREE.MathUtils.smoothstep(dPond, 1.25, 1.78);
     return -0.22 * (1 - edge);
   }
-  if (inDeck || inPath || dPond < 2.25) return 0.0;
+  if (inDeck || inPath || dPond < 2.25 || dSanctuary < 2.65) return 0.0;
 
   const distDeck = Math.max(
     0,
@@ -80,7 +84,8 @@ export function getTerrainHeight(x, z) {
   const mask = Math.min(
     THREE.MathUtils.smoothstep(distDeck, 0, 2.8),
     THREE.MathUtils.smoothstep(distPath, 0, 1.8),
-    THREE.MathUtils.smoothstep(distPond, 0, 1.5)
+    THREE.MathUtils.smoothstep(distPond, 0, 1.5),
+    THREE.MathUtils.smoothstep(dSanctuary, 2.65, 4.2)
   );
 
   const rolling =
@@ -216,19 +221,17 @@ function injectWindSway(material, timeUniform) {
   material.customProgramCacheKey = () => 'tulip-wind-sway-v1';
 }
 
-export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
+export function buildWorld({ scene, pbr = null, initialPresetId = 'orangery' }) {
   const preset = PRESETS[initialPresetId];
   const windTime = { value: 0 };
   const rng = seededRand(20270101);
   const interactive = [];
 
-  // Shared PBR tiled sets (zero duplicate GPU image uploads)
-  const floorMaps = tilePBR(pbr.walnut, 3.5, 4.5);
-  const tableMaps = tilePBR(pbr.walnut, 1.5, 0.9);
-  const stonePathMaps = tilePBR(pbr.stone, 1.4, 1.4);
-  const terraceMaps = tilePBR(pbr.stone, 3.2, 2.0);
-  const velvetEnvMaps = tilePBR(pbr.velvet, 1.2, 1.2);
-  const curtainMaps = tilePBR(pbr.velvet, 1.5, 3.2);
+  // Progressive PBR registry (materials render cleanly on Frame 0 and enrich when WebP maps arrive)
+  const pbrBindings = [];
+  function registerPBR(mat, setKey, rx, ry, includeRoughness = true) {
+    pbrBindings.push({ mat, setKey, rx, ry, includeRoughness });
+  }
   const frostingBump = createFrostingBumpTexture();
   const meadowTex = createMeadowTextures();
   const moonTex = createMoonTextures();
@@ -377,12 +380,10 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Natural carved rim stones around pond shoreline
   const rimStoneMat = new THREE.MeshStandardMaterial({
-    map: stonePathMaps.map,
-    normalMap: stonePathMaps.normalMap,
-    roughnessMap: stonePathMaps.roughnessMap,
     color: new THREE.Color(preset.pathStone),
     roughness: 0.85
   });
+  registerPBR(rimStoneMat, 'stone', 1.4, 1.4, true);
   const rimGeo = new THREE.DodecahedronGeometry(0.155, 1);
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * Math.PI * 2;
@@ -394,36 +395,21 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     st.receiveShadow = true;
     pondGroup.add(st);
   }
-  // Floating sculpted 2-tier open lotus blossoms & notched lily pads (teardrop alpha petals!)
-  const lotusOuterMat = new THREE.MeshStandardMaterial({
-    color: '#FBEAEF',
-    emissive: new THREE.Color(preset.cakeAccent),
-    emissiveIntensity: 0.26,
-    map: tulipPetalTex.map,
-    alphaTest: 0.22,
-    roughness: 0.42,
-    side: THREE.DoubleSide
-  });
-  const lotusInnerMat = new THREE.MeshStandardMaterial({
-    color: '#FFF6F4',
-    emissive: '#F2BAC4',
-    emissiveIntensity: 0.28,
-    map: tulipPetalTex.map,
-    alphaTest: 0.22,
-    roughness: 0.36,
-    side: THREE.DoubleSide
-  });
+  // Floating sculpted 2-tier open lotus blossoms (3 distinct tints & bloom halos!)
+  const lotusOuterTints = ['#FBEAEF', '#FFF4E4', '#F2E4FA'];
+  const lotusEmissives = ['#E49EB0', '#E8BD7C', '#C4A2DC'];
   const lotusCoreMat = new THREE.MeshStandardMaterial({
     color: '#F8D47C',
     emissive: '#F5BD58',
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 0.68,
     roughness: 0.3
   });
   const padMat = new THREE.MeshStandardMaterial({ color: preset.stemColor, roughness: 0.62, side: THREE.DoubleSide });
   const lotusPetalGeo = makeOpenPetalGeo(0.080, 0.130, 0.022, 0.022, 0.92);
   const lotusInnerPetalGeo = makeOpenPetalGeo(0.062, 0.104, 0.020, 0.014, 0.48);
   const lotusGroups = [];
-  const lotusHitGeo = new THREE.SphereGeometry(0.28, 10, 8);
+  const lotusOuterMats = [];
+  const lotusHitGeo = new THREE.SphereGeometry(0.32, 10, 8);
   const lotusHitMat = new THREE.MeshBasicMaterial({ visible: false });
 
   [[-0.50, 0.36], [0.60, -0.40], [0.18, 0.72]].forEach(([lx, lz], idx) => {
@@ -432,17 +418,37 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     pad.rotation.z = idx * 1.9 + 0.4;
     pad.position.set(lx, 0.016, lz);
 
+    const outerMat = new THREE.MeshStandardMaterial({
+      color: lotusOuterTints[idx],
+      emissive: new THREE.Color(lotusEmissives[idx]),
+      emissiveIntensity: 0.28,
+      map: tulipPetalTex.map,
+      alphaTest: 0.22,
+      roughness: 0.42,
+      side: THREE.DoubleSide
+    });
+    const innerMat = new THREE.MeshStandardMaterial({
+      color: '#FFF9F4',
+      emissive: new THREE.Color(lotusEmissives[idx]),
+      emissiveIntensity: 0.32,
+      map: tulipPetalTex.map,
+      alphaTest: 0.22,
+      roughness: 0.36,
+      side: THREE.DoubleSide
+    });
+    lotusOuterMats.push(outerMat);
+
     const flower = new THREE.Group();
     flower.position.set(lx, 0.022, lz);
     for (let p = 0; p < 8; p++) {
       const a = (p / 8) * Math.PI * 2;
-      const outer = new THREE.Mesh(lotusPetalGeo, lotusOuterMat);
+      const outer = new THREE.Mesh(lotusPetalGeo, outerMat);
       outer.position.set(Math.sin(a) * 0.018, 0.008, Math.cos(a) * 0.018);
       outer.rotation.y = a;
       flower.add(outer);
 
       const ia = a + Math.PI / 8;
-      const inner = new THREE.Mesh(lotusInnerPetalGeo, lotusInnerMat);
+      const inner = new THREE.Mesh(lotusInnerPetalGeo, innerMat);
       inner.position.set(Math.sin(ia) * 0.018, 0.012, Math.cos(ia) * 0.018);
       inner.rotation.y = ia;
       flower.add(inner);
@@ -452,13 +458,36 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     core.position.y = 0.036;
     flower.add(core);
 
+    // Individual golden lotus halo sprite (brightens & blooms once opened!)
+    const haloMat = new THREE.SpriteMaterial({
+      map: sparkleTex,
+      color: new THREE.Color(lotusEmissives[idx]),
+      transparent: true,
+      opacity: 0.20,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.y = 0.14;
+    halo.scale.set(0.32, 0.32, 1);
+    flower.add(halo);
+
     const lotusHit = new THREE.Mesh(lotusHitGeo, lotusHitMat);
     lotusHit.position.set(lx, 0.14, lz);
     lotusHit.userData = { interact: 'lotus', idx };
 
     pondGroup.add(pad, flower, lotusHit);
     interactive.push(lotusHit);
-    lotusGroups.push({ group: flower, baseY: 0.022, phase: idx * 1.7 });
+    lotusGroups.push({
+      group: flower,
+      baseY: 0.022,
+      phase: idx * 1.7,
+      haloMat,
+      halo,
+      outerMat,
+      opened: false,
+      bloomScale: 1.0
+    });
   });
 
   // 14 subtle floating ripple sparkle motes triggered on pond/lotus tap
@@ -493,12 +522,10 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Two wide steps up to pavilion deck (y=0.24)
   const stepMat = new THREE.MeshStandardMaterial({
-    map: terraceMaps.map,
-    normalMap: terraceMaps.normalMap,
-    roughnessMap: terraceMaps.roughnessMap,
     color: new THREE.Color(preset.pathStone),
     roughness: 0.78
   });
+  registerPBR(stepMat, 'stone', 3.2, 2.0, true);
   const step1 = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.12, 0.56), stepMat);
   step1.position.set(0, 0.06, 4.72);
   step1.receiveShadow = true;
@@ -612,6 +639,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     if (Math.abs(x) < 1.45 && z >= 3.8 && z <= 14.5) continue;
     if (Math.abs(x) < 5.75 && z > -8.9 && z < 4.7) continue;
     if (Math.hypot(x - (-3.2), z - 8.9) < 2.0) continue;
+    if (Math.hypot(x - (-0.3), z - (-14.2)) < 2.25) continue;
 
     const y = getTerrainHeight(x, z) - 0.02;
     const sc = 0.85 + rng() * 0.45;
@@ -686,6 +714,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     if (Math.abs(x) < 1.25 && z >= 4.0 && z <= 14.5) continue;
     if (Math.abs(x) < 5.55 && z > -8.6 && z < 4.55) continue;
     if (Math.hypot(x - (-3.2), z - 8.9) < 1.92) continue;
+    if (Math.hypot(x - (-0.3), z - (-14.2)) < 2.25) continue;
 
     const y = getTerrainHeight(x, z) - 0.015;
     const sc = 0.72 + rng() * 0.88;
@@ -700,7 +729,187 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   grassMesh.instanceMatrix.needsUpdate = true;
   scene.add(grassMesh);
 
-  // 20 Sculptural Nocturnal Garden Trees framing the perimeter (clear sightlines!)
+  /* --- 3b. Moonlit Tulip & Rose Sanctuary (الجلسة) --- */
+  const sanctuaryGroup = new THREE.Group();
+  sanctuaryGroup.position.copy(SANCTUARY_CENTER);
+
+  const blanketMat = new THREE.MeshStandardMaterial({
+    color: '#F3E1DA',
+    roughness: 0.90,
+    metalness: 0.02
+  });
+  registerPBR(blanketMat, 'velvet', 2.4, 2.4, true);
+  const blanketMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.62, 0.036, 32), blanketMat);
+  blanketMesh.position.y = 0.018;
+  blanketMesh.receiveShadow = true;
+  sanctuaryGroup.add(blanketMesh);
+
+  const blanketTrimMat = new THREE.MeshStandardMaterial({
+    color: '#DFB66E',
+    roughness: 0.42,
+    metalness: 0.62
+  });
+  const blanketTrim = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.015, 8, 48), blanketTrimMat);
+  blanketTrim.rotation.x = Math.PI / 2;
+  blanketTrim.position.y = 0.032;
+  sanctuaryGroup.add(blanketTrim);
+
+  // Two plush velvet floor cushions (blush-rose & champagne-ivory)
+  const cushionGeo = new THREE.SphereGeometry(0.32, 18, 12);
+  cushionGeo.scale(1.18, 0.34, 1.04);
+  const cRoseMat = new THREE.MeshStandardMaterial({ color: '#E8B2BD', roughness: 0.88 });
+  const cCreamMat = new THREE.MeshStandardMaterial({ color: '#F4E4CC', roughness: 0.88 });
+  const cushionA = new THREE.Mesh(cushionGeo, cRoseMat);
+  cushionA.position.set(-0.68, 0.11, 0.55); // world (-0.98, 0.11, -13.65)
+  cushionA.rotation.y = 0.25;
+  cushionA.receiveShadow = true;
+  const cushionB = new THREE.Mesh(cushionGeo, cCreamMat);
+  cushionB.position.set(0.68, 0.11, 0.60);  // world (0.38, 0.11, -13.60)
+  cushionB.rotation.y = -0.32;
+  cushionB.receiveShadow = true;
+  sanctuaryGroup.add(cushionA, cushionB);
+
+  // Cozy low brass floor lantern on blanket edge (emissive only, zero extra PointLight)
+  const sLantern = new THREE.Group();
+  sLantern.position.set(1.15, 0.032, -0.55); // world (0.85, 0.03, -14.75)
+  const sLanBrass = new THREE.MeshStandardMaterial({ color: '#C89B54', metalness: 0.78, roughness: 0.28 });
+  const sLanBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 8), sLanBrass);
+  sLanBase.position.y = 0.025;
+  const sLanGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.085, 0.09, 0.24, 8),
+    new THREE.MeshStandardMaterial({ color: '#FFF2CE', emissive: '#FFBE68', emissiveIntensity: 1.55, roughness: 0.25 })
+  );
+  sLanGlass.position.y = 0.17;
+  const sLanCap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.10, 8), sLanBrass);
+  sLanCap.position.y = 0.34;
+  sLantern.add(sLanBase, sLanGlass, sLanCap);
+  sanctuaryGroup.add(sLantern);
+
+  // Curving wooden rose-vine garden arch / bird perch framing the Moonlit Sanctuary
+  const vineWoodMat = new THREE.MeshStandardMaterial({ color: '#5A3E2B', roughness: 0.90 });
+  const archCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.45, 0.0, -2.62),
+    new THREE.Vector3(-1.30, 0.95, -2.60),
+    new THREE.Vector3(-0.58, 1.50, -2.58),
+    new THREE.Vector3(0.05, 1.38, -2.60),
+    new THREE.Vector3(0.28, 0.85, -2.62)
+  ]);
+  const archBar = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 20, 0.042, 8, false), vineWoodMat);
+  const archPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 1.0, 7), vineWoodMat);
+  archPostL.position.set(-1.45, 0.5, -2.62);
+  const archPostR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, 0.92, 7), vineWoodMat);
+  archPostR.position.set(0.28, 0.46, -2.62);
+  // Horizontal Moon Bird perch bar seated at world (-0.88, 1.52, -16.80) -> local (-0.58, 1.50, -2.60)
+  const perchTwig = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.56, 6), vineWoodMat);
+  perchTwig.rotation.z = Math.PI / 2;
+  perchTwig.position.set(-0.58, 1.50, -2.60);
+  sanctuaryGroup.add(archBar, archPostL, archPostR, perchTwig);
+
+  // Sculpted Layered Garden Rose geometry (cupped multi-petal spiral bloom!)
+  const rosePetalParts = [];
+  for (let p = 0; p < 8; p++) {
+    const ring = p < 3 ? 0 : 1;
+    const a = (p / (ring === 0 ? 3 : 5)) * Math.PI * 2 + ring * 0.55;
+    const tilt = ring === 0 ? 0.36 : 0.78;
+    const pg = makeOpenPetalGeo(ring === 0 ? 0.068 : 0.088, ring === 0 ? 0.072 : 0.092, 0.020, 0.012, tilt);
+    pg.rotateY(a);
+    pg.translate(Math.sin(a) * (ring === 0 ? 0.012 : 0.024), ring === 0 ? 0.016 : 0.008, Math.cos(a) * (ring === 0 ? 0.012 : 0.024));
+    rosePetalParts.push(normForMerge(pg));
+  }
+  const roseHeadGeo = BufferGeometryUtils.mergeGeometries(rosePetalParts, false);
+  roseHeadGeo.computeVertexNormals();
+  const roseStemGeo = new THREE.CylinderGeometry(0.008, 0.011, 0.44, 5);
+  roseStemGeo.translate(0, 0.22, 0);
+  const roseLeafGeo = new THREE.PlaneGeometry(0.11, 0.14);
+  roseLeafGeo.rotateX(-0.95);
+  const roseLeafMat = new THREE.MeshStandardMaterial({ color: '#3F6349', roughness: 0.72, side: THREE.DoubleSide });
+  const roseBloomMat = new THREE.MeshStandardMaterial({
+    color: '#FFFFFF',
+    map: tulipPetalTex.map,
+    alphaTest: 0.20,
+    roughness: 0.44,
+    side: THREE.DoubleSide
+  });
+  const roseColors = ['#F2A8B8', '#FCEFE3', '#DC7488', '#F6C8C4'];
+  const roseCount = 36;
+  const roseStems = new THREE.InstancedMesh(roseStemGeo, roseLeafMat, roseCount);
+  const roseHeads = new THREE.InstancedMesh(roseHeadGeo, roseBloomMat, roseCount);
+  const roseLeaves = new THREE.InstancedMesh(roseLeafGeo, roseLeafMat, roseCount * 2);
+
+  for (let i = 0; i < roseCount; i++) {
+    let rx, ry, rz, sc;
+    if (i < 10) {
+      const u = 0.08 + (i / 10) * 0.84;
+      const pt = archCurve.getPoint(u);
+      rx = pt.x + (rng() - 0.5) * 0.16;
+      ry = pt.y + (rng() - 0.5) * 0.10;
+      rz = pt.z + (rng() - 0.5) * 0.16;
+      sc = 0.92 + rng() * 0.36;
+      dummy.position.set(rx, ry, rz);
+      dummy.rotation.set(0.3 + (rng() - 0.5) * 0.5, rng() * Math.PI * 2, (rng() - 0.5) * 0.4);
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      roseHeads.setMatrixAt(i, dummy.matrix);
+      roseStems.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0));
+    } else {
+      const ang = ((i - 10) / (roseCount - 10)) * Math.PI * 2 + (rng() - 0.5) * 0.2;
+      const rad = 1.78 + rng() * 2.15;
+      rx = Math.cos(ang) * rad;
+      rz = Math.sin(ang) * rad;
+      ry = 0.0;
+      sc = 1.05 + rng() * 0.48;
+      dummy.position.set(rx, ry, rz);
+      dummy.rotation.set((rng() - 0.5) * 0.15, rng() * Math.PI * 2, (rng() - 0.5) * 0.15);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      roseStems.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(rx, ry + 0.44 * sc, rz);
+      dummy.updateMatrix();
+      roseHeads.setMatrixAt(i, dummy.matrix);
+    }
+    roseHeads.setColorAt(i, new THREE.Color(roseColors[i % roseColors.length]));
+    for (let lf = 0; lf < 2; lf++) {
+      dummy.position.set(rx + (lf === 0 ? 0.06 : -0.06), ry + (i < 10 ? 0.0 : 0.22 * sc), rz + (rng() - 0.5) * 0.08);
+      dummy.rotation.set(0.2, rng() * Math.PI * 2, (lf === 0 ? 0.45 : -0.45));
+      dummy.scale.setScalar(sc * 0.9);
+      dummy.updateMatrix();
+      roseLeaves.setMatrixAt(i * 2 + lf, dummy.matrix);
+    }
+  }
+  roseStems.instanceMatrix.needsUpdate = true;
+  roseHeads.instanceMatrix.needsUpdate = true;
+  roseHeads.instanceColor.needsUpdate = true;
+  roseLeaves.instanceMatrix.needsUpdate = true;
+  sanctuaryGroup.add(roseStems, roseHeads, roseLeaves);
+
+  // 65 dense open-cup tulips framing the Moonlit Sanctuary rim & sightline
+  const sTulipCount = 65;
+  const sTulipFol = new THREE.InstancedMesh(foliageGeo, tulipFoliageMat, sTulipCount);
+  const sTulipBlo = new THREE.InstancedMesh(blossomGeo, tulipBlossomMat, sTulipCount);
+  const sTulipSta = new THREE.InstancedMesh(stamenGeo, stamenMat, sTulipCount);
+  for (let i = 0; i < sTulipCount; i++) {
+    const ang = (i / sTulipCount) * Math.PI * 2 + (rng() - 0.5) * 0.14;
+    const rad = 1.88 + rng() * 2.85;
+    const tx = Math.cos(ang) * rad;
+    const tz = Math.sin(ang) * rad;
+    const sc = 0.95 + rng() * 0.46;
+    dummy.position.set(tx, -0.02, tz);
+    dummy.rotation.set((rng() - 0.5) * 0.14, rng() * Math.PI * 2, (rng() - 0.5) * 0.14);
+    dummy.scale.set(sc, sc * (0.9 + rng() * 0.28), sc);
+    dummy.updateMatrix();
+    sTulipFol.setMatrixAt(i, dummy.matrix);
+    sTulipBlo.setMatrixAt(i, dummy.matrix);
+    sTulipSta.setMatrixAt(i, dummy.matrix);
+    sTulipBlo.setColorAt(i, new THREE.Color(preset.tulips[i % preset.tulips.length]));
+  }
+  sTulipFol.instanceMatrix.needsUpdate = true;
+  sTulipBlo.instanceMatrix.needsUpdate = true;
+  sTulipSta.instanceMatrix.needsUpdate = true;
+  sTulipBlo.instanceColor.needsUpdate = true;
+  sanctuaryGroup.add(sTulipFol, sTulipBlo, sTulipSta);
+  scene.add(sanctuaryGroup);
+
+  // 20 Sculptural Nocturnal Garden Trees framing the perimeter (clear Moon & Sanctuary sightlines!)
   const trunkGeo = new THREE.CylinderGeometry(0.11, 0.24, 3.2, 7);
   trunkGeo.translate(0, 1.6, 0);
   const crownParts = [];
@@ -731,7 +940,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
   const crownMesh = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, treeCount);
   let tPlaced = 0;
-  [[-6.4, -14.5, 1.05], [6.4, -14.5, 1.12], [-8.8, -17.5, 1.24], [8.8, -17.5, 1.18], [-8.6, -19.8, 1.05], [8.6, -19.8, 1.05]].forEach(([tx, tz, sc]) => {
+  [[-6.8, -14.8, 1.05], [6.8, -14.8, 1.12], [-9.2, -17.5, 1.24], [9.2, -17.5, 1.18], [-8.8, -19.8, 1.05], [8.8, -19.8, 1.05]].forEach(([tx, tz, sc]) => {
     const ty = getTerrainHeight(tx, tz) - 0.08;
     dummy.position.set(tx, ty, tz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
@@ -750,6 +959,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     const tz = Math.sin(ang) * rad;
     if (Math.abs(tx) < 11.5 && tz > -10.5 && tz < 16.0) continue;
     if (Math.abs(tx) < 6.5 && tz > 12.0) continue;
+    if (Math.hypot(tx - (-0.3), tz - (-14.2)) < 6.4) continue;
+    if (Math.abs(tx) < 5.5 && tz < -10.0 && tz > -26.0) continue;
     const ty = getTerrainHeight(tx, tz) - 0.08;
     const sc = 0.85 + rng() * 0.58;
     dummy.position.set(tx, ty, tz);
@@ -801,14 +1012,12 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   // Base stone plinth & floor (exact top surface y = 0.24)
   const deckGeo = new THREE.BoxGeometry(9.6, 0.24, 12.8);
   const floorMat = new THREE.MeshPhysicalMaterial({
-    map: floorMaps.map,
-    normalMap: floorMaps.normalMap,
-    roughnessMap: floorMaps.roughnessMap,
     color: new THREE.Color(preset.floorTint),
     roughness: 0.36,
     clearcoat: 0.22,
     clearcoatRoughness: 0.42
   });
+  registerPBR(floorMat, 'walnut', 3.5, 4.5, true);
   const deckMesh = new THREE.Mesh(deckGeo, floorMat);
   deckMesh.position.set(0, 0.12, -2.0); // covers z = +4.4 to -8.4
   deckMesh.receiveShadow = true;
@@ -933,9 +1142,6 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Billowing fluted velvet curtains framing entrance & terrace arches
   const curtainMat = new THREE.MeshPhysicalMaterial({
-    map: curtainMaps.map,
-    normalMap: curtainMaps.normalMap,
-    roughnessMap: curtainMaps.roughnessMap,
     color: new THREE.Color(preset.curtainColor),
     roughness: 0.85,
     sheen: 0.9,
@@ -943,6 +1149,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     sheenColor: new THREE.Color(preset.cakeFoil),
     side: THREE.DoubleSide
   });
+  registerPBR(curtainMat, 'velvet', 1.5, 3.2, true);
   const curtainGeo = new THREE.PlaneGeometry(0.95, 3.9, 10, 14);
   const cPos = curtainGeo.attributes.position;
   for (let i = 0; i < cPos.count; i++) {
@@ -1023,14 +1230,12 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   tableGroup.position.set(0, 0.24, 0);
 
   const tableMat = new THREE.MeshPhysicalMaterial({
-    map: tableMaps.map,
-    normalMap: tableMaps.normalMap,
-    roughnessMap: tableMaps.roughnessMap,
     color: new THREE.Color(preset.tableTint),
     roughness: 0.26,
     clearcoat: 0.42,
     clearcoatRoughness: 0.28
   });
+  registerPBR(tableMat, 'walnut', 1.5, 0.9, true);
 
   // Tabletop top sits at exact local y = 0.78 -> world y = 1.02
   const topSlab = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.07, 1.52), tableMat);
@@ -1054,12 +1259,11 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Woven velvet-linen runner along table (local y = 0.784 -> world y = 1.024)
   const runnerMat = new THREE.MeshPhysicalMaterial({
-    map: velvetEnvMaps.map,
-    normalMap: velvetEnvMaps.normalMap,
     color: new THREE.Color(preset.runnerColor),
     roughness: 0.88,
     sheen: 0.65
   });
+  registerPBR(runnerMat, 'velvet', 1.2, 1.2, false);
   const runner = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.008, 0.72), runnerMat);
   runner.position.y = 0.784;
   runner.receiveShadow = true;
@@ -1326,9 +1530,11 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   const candleLight = new THREE.PointLight(preset.candleColor, preset.candleIntensity, 13.0, 1.5);
   candleLight.position.set(0, 0.96, 0.04);
   candleLight.castShadow = true;
-  candleLight.shadow.mapSize.set(1024, 1024);
+  candleLight.shadow.mapSize.set(512, 512);
+  candleLight.shadow.camera.near = 0.12;
+  candleLight.shadow.camera.far = 4.6;
   candleLight.shadow.normalBias = 0.02;
-  candleLight.shadow.bias = -0.0002;
+  candleLight.shadow.bias = -0.002;
   cakeGroup.add(candleLight);
 
   // Invisible hit proxy covering entire cake for easy mobile tap
@@ -1347,14 +1553,12 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   envGroup.position.set(-0.68, TABLE_Y + 0.015, 0.34);
   envGroup.rotation.y = 0.28;
   const envMat = new THREE.MeshPhysicalMaterial({
-    map: velvetEnvMaps.map,
-    normalMap: velvetEnvMaps.normalMap,
-    roughnessMap: velvetEnvMaps.roughnessMap,
     color: new THREE.Color(preset.envelopeColor),
     roughness: 0.85,
     sheen: 0.95,
     sheenRoughness: 0.5
   });
+  registerPBR(envMat, 'velvet', 1.2, 1.2, true);
   const envBody = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.026, 0.25), envMat);
   envBody.castShadow = true;
   envBody.receiveShadow = true;
@@ -1468,12 +1672,11 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   giftGroup.position.set(1.02, TABLE_Y, -0.24);
   giftGroup.rotation.y = -0.34;
   const giftMat = new THREE.MeshPhysicalMaterial({
-    map: velvetEnvMaps.map,
-    normalMap: velvetEnvMaps.normalMap,
     color: new THREE.Color(preset.giftColor),
     roughness: 0.82,
     sheen: 0.88
   });
+  registerPBR(giftMat, 'velvet', 1.2, 1.2, false);
   const ribbonMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(preset.giftRibbon),
     roughness: 0.26,
@@ -1529,17 +1732,16 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   innerRim.position.y = 0.232;
   giftGroup.add(innerRim);
 
-  // Gift #1: Moonlit Crystal Music Box rising smoothly from the velvet box
+  // Gift #1: Moonlit Crystal Music Box (ALWAYS visible & tucked at 0.001 so all shaders compile at Frame 0!)
   const musicBoxGroup = new THREE.Group();
-  musicBoxGroup.position.set(0, 0.04, 0);
-  musicBoxGroup.visible = false;
+  musicBoxGroup.position.set(0, 0.08, 0);
+  musicBoxGroup.scale.setScalar(0.001);
+  musicBoxGroup.visible = true;
 
-  const mbPorcelainMat = new THREE.MeshPhysicalMaterial({
+  const mbPorcelainMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#FAF3E6'),
-    roughness: 0.14,
-    metalness: 0.05,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.10
+    roughness: 0.22,
+    metalness: 0.12
   });
   const mbGoldMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(preset.cakeFoil),
@@ -1577,14 +1779,13 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   const mbSpinner = new THREE.Group();
   mbSpinner.position.y = 0.086;
 
-  const mbTulipMat = new THREE.MeshPhysicalMaterial({
+  const mbTulipMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#E0849A'),
     emissive: new THREE.Color('#C9647E'),
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.28,
     map: tulipPetalTex.map,
     alphaTest: 0.22,
-    roughness: 0.34,
-    sheen: 0.65,
+    roughness: 0.36,
     side: THREE.DoubleSide
   });
   const mbTulipStem = new THREE.Mesh(foliageGeo, tulipFoliageMat);
@@ -1637,29 +1838,30 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     color: '#FFF9F0',
     transparent: true,
     opacity: 0.24,
-    roughness: 0.05,
+    roughness: 0.06,
     metalness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.05,
     depthWrite: false
   });
   const mbDome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.106, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.SphereGeometry(0.106, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
     mbDomeMat
   );
   mbDome.position.y = 0.080;
   mbDome.scale.set(1, 1.62, 1);
 
+  // Mount mbLight directly on always-visible giftGroup so NUM_POINT_LIGHTS never changes on open!
   const mbLight = new THREE.PointLight(preset.cakeFoil, 0.0, 1.8, 2.0);
-  mbLight.position.set(0, 0.20, 0);
+  mbLight.position.set(0, 0.44, 0);
 
-  musicBoxGroup.add(mbBase, mbTrimBot, mbTrimMid, mbTrimTop, mbKeyPivot, mbSpinner, mbDome, mbLight);
-  giftGroup.add(musicBoxGroup);
+  musicBoxGroup.add(mbBase, mbTrimBot, mbTrimMid, mbTrimTop, mbKeyPivot, mbSpinner, mbDome);
+  giftGroup.add(musicBoxGroup, mbLight);
   const giftHit = new THREE.Mesh(
-    new THREE.BoxGeometry(0.52, 0.46, 0.52),
+    new THREE.BoxGeometry(0.64, 0.56, 0.64),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  giftHit.position.y = 0.18;
+  giftHit.position.y = 0.20;
   giftHit.userData = { interact: 'gift' };
   giftGroup.add(giftHit);
   interactive.push(giftHit);
@@ -1698,7 +1900,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       sheen: 0.45
     });
     const bMesh = new THREE.Mesh(balloonGeo, bMat);
-    bMesh.castShadow = true;
+    bMesh.castShadow = false;
     bMesh.userData = { interact: 'balloon', idx: i };
     const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.07, 12), trimMat);
     weight.position.set(bx, 0.275, bz);
@@ -1719,15 +1921,15 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   });
 
   /* -------------------------------------------------------------------
-     7. 16 ARTICULATED 3D FLAPPING SILK BUTTERFLIES (Pastel + Antennae)
+     7. 22 ARTICULATED LUMINOUS TAPPABLE 3D BUTTERFLIES
      ------------------------------------------------------------------- */
   const butterflies = [];
-  const wingGeo = new THREE.PlaneGeometry(0.15, 0.16, 3, 2);
-  wingGeo.translate(0.075, 0, 0);
+  const wingGeo = new THREE.PlaneGeometry(0.19, 0.20, 3, 2);
+  wingGeo.translate(0.095, 0, 0);
   // Subtle organic wing camber
   const wPos = wingGeo.attributes.position;
   for (let i = 0; i < wPos.count; i++) {
-    wPos.setZ(i, Math.sin(wPos.getX(i) * 16) * 0.015);
+    wPos.setZ(i, Math.sin(wPos.getX(i) * 13) * 0.018);
   }
   wingGeo.computeVertexNormals();
   const bfPalette = ['#F9DCE2', '#F7E0B8', '#E9D6F4', '#FFF2E6'];
@@ -1735,24 +1937,42 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     map: wingTex,
     color: new THREE.Color(hex),
     emissive: new THREE.Color(hex),
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.44,
     transparent: true,
     alphaTest: 0.04,
     side: THREE.DoubleSide,
-    roughness: 0.40
+    roughness: 0.36
   }));
   const bfMat = bfMats[0];
   const antGeo = new THREE.CylinderGeometry(0.0014, 0.0008, 0.056, 4);
   const antTipGeo = new THREE.SphereGeometry(0.0032, 6, 6);
   const antMat = new THREE.MeshBasicMaterial({ color: '#F5DFC0' });
+  const bfHitGeo = new THREE.SphereGeometry(0.24, 6, 6);
+  const bfHitMat = new THREE.MeshBasicMaterial({ visible: false });
 
-  for (let i = 0; i < 16; i++) {
+  // Reusable sparkle burst sprites triggered when Naba taps a butterfly
+  const bfSparkles = [];
+  for (let s = 0; s < 12; s++) {
+    const mat = new THREE.SpriteMaterial({
+      map: sparkleTex,
+      color: s % 2 === 0 ? '#FFE8B0' : '#F9C4D4',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.14, 0.14, 1);
+    scene.add(sp);
+    bfSparkles.push({ sprite: sp, mat, age: 99, ox: 0, oy: 0, oz: 0, ang: (s / 12) * Math.PI * 2 });
+  }
+
+  for (let i = 0; i < 22; i++) {
     const g = new THREE.Group();
     const mat = bfMats[i % bfMats.length];
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.058, 4, 6), frameMat);
     body.rotation.x = Math.PI / 2;
 
-    // Two delicate curved antennae with pearlescent tips
     [-1, 1].forEach((side) => {
       const ant = new THREE.Mesh(antGeo, antMat);
       ant.position.set(side * 0.012, 0.014, 0.046);
@@ -1767,22 +1987,47 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     wL.scale.x = -1;
     wR.rotation.x = Math.PI / 2;
     wL.rotation.x = Math.PI / 2;
-    g.add(body, wR, wL);
-    const homeZone = i < 6 ? 'garden' : i < 11 ? 'pavilion' : 'terrace';
-    const cx = (rng() - 0.5) * (homeZone === 'pavilion' ? 4.8 : 9.0);
-    const cy = homeZone === 'pavilion' ? 1.55 + rng() * 1.4 : 0.9 + rng() * 2.2;
-    const cz = homeZone === 'garden' ? 5.5 + rng() * 6.5 : homeZone === 'pavilion' ? -2.8 + rng() * 5.6 : -5.0 - rng() * 5.5;
+
+    const hit = new THREE.Mesh(bfHitGeo, bfHitMat);
+    hit.userData = { interact: 'butterfly', idx: i };
+    interactive.push(hit);
+
+    g.add(body, wR, wL, hit);
+
+    let cx, cy, cz;
+    if (i < 5) {
+      // Garden & Pond foreground
+      cx = (rng() - 0.5) * 6.8;
+      cy = 0.85 + rng() * 1.65;
+      cz = 6.2 + rng() * 4.8;
+    } else if (i < 10) {
+      // Pavilion & Table
+      cx = (rng() - 0.5) * 4.6;
+      cy = 1.50 + rng() * 1.35;
+      cz = -2.2 + rng() * 4.8;
+    } else if (i < 16) {
+      // Moonlit Tulip & Rose Sanctuary (dancing directly around Naba!)
+      cx = -2.2 + rng() * 4.4;
+      cy = 0.85 + rng() * 1.45;
+      cz = -13.0 - rng() * 4.5;
+    } else {
+      // Terrace & Moon sky
+      cx = (rng() - 0.5) * 7.8;
+      cy = 1.2 + rng() * 2.1;
+      cz = -5.2 - rng() * 4.8;
+    }
     g.position.set(cx, cy, cz);
-    const sc = 0.85 + rng() * 0.52;
+    const sc = 0.90 + rng() * 0.52;
     g.scale.setScalar(sc);
     scene.add(g);
     butterflies.push({
       group: g, wL, wR,
       home: new THREE.Vector3(cx, cy, cz),
       phase: rng() * Math.PI * 2,
-      speed: 0.55 + rng() * 0.55,
+      speed: 0.50 + rng() * 0.50,
       flapHz: 7.0 + rng() * 3.0,
-      radius: 1.0 + rng() * 1.4,
+      radius: 0.85 + rng() * 1.25,
+      flutterTimer: 0,
       finaleSlot: i
     });
   }
@@ -1968,7 +2213,10 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     lerpCol(ambientLanternHaloMat.color, p.lanternColor, ca);
     lerpCol(userLanternHaloMat.color, p.lanternColor, ca);
     lerpCol(bulbMat.emissive, p.candleColor, ca);
-    lerpCol(lotusOuterMat.emissive, p.cakeAccent, ca);
+    lotusOuterMats.forEach((lm, idx) => {
+      lerpTargets.color.set(lotusEmissives[idx]).lerp(tmpC.set(p.cakeAccent), 0.28);
+      lm.emissive.lerp(lerpTargets.color, ca);
+    });
     lerpCol(jFlyMat.color, p.fireflyColor, ca);
     lerpCol(jFlyMat.emissive, p.fireflyColor, ca);
     lerpCol(jarLight.color, p.fireflyColor, ca);
@@ -1983,6 +2231,10 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       tulipBlossoms.setColorAt(i, new THREE.Color(p.tulips[tulipColorIdx[i]]));
     }
     tulipBlossoms.instanceColor.needsUpdate = true;
+    for (let i = 0; i < sTulipCount; i++) {
+      sTulipBlo.setColorAt(i, new THREE.Color(p.tulips[i % p.tulips.length]));
+    }
+    sTulipBlo.instanceColor.needsUpdate = true;
     mbTulipMat.color.set(p.tulips[1]);
     mbTulipMat.emissive.set(p.tulips[1]);
     vaseTulipMats.forEach((m, i) => m.color.set(p.tulips[i]));
@@ -2007,6 +2259,20 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     }
   }
 
+  function applyPBRMaps(nextPbr) {
+    if (!nextPbr) return;
+    pbrBindings.forEach(({ mat, setKey, rx, ry, includeRoughness }) => {
+      const set = nextPbr[setKey];
+      if (!set) return;
+      const tiled = tilePBR(set, rx, ry);
+      mat.map = tiled.map;
+      mat.normalMap = tiled.normalMap;
+      if (includeRoughness) mat.roughnessMap = tiled.roughnessMap;
+      mat.needsUpdate = true;
+    });
+  }
+  if (pbr) applyPBRMaps(pbr);
+
   function update(elapsed, dt) {
     windTime.value = elapsed;
     skyMat.uniforms.uTime.value = elapsed;
@@ -2022,19 +2288,27 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     const ca = 1 - Math.exp(-3.4 * dt);
     applyPresetColors(p, ca);
 
-    // Gentle floating lotus blossoms & pond ripple sparkle motes
+    // Gentle floating lotus blossoms, bloom-on-open glow, & 3.8s pond ripple sparkle motes
     lotusGroups.forEach((lg) => {
       lg.group.position.y = lg.baseY + Math.sin(elapsed * 1.4 + lg.phase) * 0.008;
       lg.group.rotation.y = Math.sin(elapsed * 0.35 + lg.phase) * 0.08;
+      const targetScale = lg.opened ? 1.14 : 1.0;
+      lg.bloomScale += (targetScale - lg.bloomScale) * (1 - Math.exp(-2.8 * dt));
+      lg.group.scale.setScalar(lg.bloomScale);
+      const pulse = 0.85 + 0.15 * Math.sin(elapsed * 2.2 + lg.phase);
+      const targetOp = (lg.opened ? 0.68 : 0.22) * pulse;
+      lg.haloMat.opacity += (targetOp - lg.haloMat.opacity) * (1 - Math.exp(-2.4 * dt));
+      const hSc = (lg.opened ? 0.44 : 0.32) * (0.94 + 0.08 * pulse);
+      lg.halo.scale.set(hSc, hSc, 1);
     });
     pondMotes.forEach((pm) => {
-      if (pm.age < 1.8) {
+      if (pm.age < 3.8) {
         pm.age += dt;
-        const f = pm.age / 1.8;
-        const r = 0.08 + f * pm.speed;
+        const f = pm.age / 3.8;
+        const r = 0.08 + f * pm.speed * 1.45;
         pm.sprite.position.set(
           pm.originX + Math.cos(pm.angle) * r,
-          0.08 + Math.sin(f * Math.PI) * 0.22,
+          0.08 + Math.sin(f * Math.PI) * 0.32,
           pm.originZ + Math.sin(pm.angle) * r
         );
         pm.sprite.material.opacity = Math.sin(f * Math.PI) * 0.88;
@@ -2048,13 +2322,13 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     moonHalo.scale.setScalar(11.0 + breath * 1.4);
     moonHaloMat.opacity = 0.20 + breath * 0.06;
 
-    // Dramatic cake ceremony room dimming (dimTarget: 0 normal -> 1 candlelight -> -0.22 swell!)
-    state.dimFactor += (state.dimTarget - state.dimFactor) * (1 - Math.exp(-3.2 * dt));
+    // Dramatic unhurried cake ceremony room dimming (dimTarget: 0 normal -> 1 candlelight -> -0.22 swell!)
+    state.dimFactor += (state.dimTarget - state.dimFactor) * (1 - Math.exp(-1.5 * dt));
     const roomMult = THREE.MathUtils.clamp(1.0 - state.dimFactor * 0.82, 0.14, 1.24);
     const moonDim = THREE.MathUtils.clamp(1.0 - state.dimFactor * 0.65, 0.30, 1.22);
 
     const targetLit = state.candlesLit ? 1.0 : 0.0;
-    state.litFactor += (targetLit - state.litFactor) * (1 - Math.exp(-5.0 * dt));
+    state.litFactor += (targetLit - state.litFactor) * (1 - Math.exp(-3.4 * dt));
     const flicker = 0.92 + Math.sin(elapsed * 11.3) * 0.05 + Math.cos(elapsed * 19.7) * 0.03;
     // Keep candle light gentle when room dims so white frosting stays textured without blooming
     candleLight.intensity = p.candleIntensity * (state.dimFactor > 0.2 ? 0.82 : 1.0) * state.litFactor * flicker;
@@ -2065,7 +2339,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     }
     lanternGlassMat.emissiveIntensity = THREE.MathUtils.clamp(0.95 * roomMult, 0.14, 1.25);
 
-    state.breathLean = Math.max(0, state.breathLean - dt * 1.4);
+    state.breathLean = Math.max(0, state.breathLean - dt * 1.1);
     const windLean = Math.sin(elapsed * 1.15) * 0.02 + state.breathLean * 0.14;
     candleMats.forEach((fm) => {
       fm.uniforms.uTime.value = elapsed;
@@ -2073,55 +2347,72 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       fm.uniforms.uWindLean.value = windLean;
     });
     smokeSprites.forEach((sm) => {
-      if (sm.age < 2.4) {
+      if (sm.age < 5.0) {
         sm.age += dt;
-        const frac = sm.age / 2.4;
-        sm.sprite.position.y = sm.baseY + frac * 0.48;
-        sm.sprite.position.x = sm.baseX + Math.sin(elapsed * 2.5 + sm.baseZ * 10) * 0.04 * frac;
-        sm.sprite.scale.setScalar(0.06 + frac * 0.24);
-        sm.sprite.material.opacity = (1 - frac) * 0.42;
+        const frac = sm.age / 5.0;
+        sm.sprite.position.y = sm.baseY + frac * 0.78;
+        sm.sprite.position.x = sm.baseX + Math.sin(elapsed * 2.1 + sm.baseZ * 10) * 0.065 * frac;
+        sm.sprite.scale.setScalar(0.06 + frac * 0.30);
+        sm.sprite.material.opacity = (1 - frac) * 0.44;
       } else {
         sm.sprite.material.opacity = 0;
       }
     });
 
-    // Wall-clock 3D Cake Cutting Ceremony (0..0.9s knife down -> 0.9..2.1s lift slice to plate -> 2.1..2.65s withdraw)
+    // Unhurried 5.6s 3D Cake Cutting Ceremony:
+    // 0..1.10s hover & poise -> 1.10..2.45s slice down -> 2.45..4.55s lift & turn slice -> 4.55..5.60s withdraw knife
     if (state.cutting) {
       const ct = Math.max(0, (performance.now() - state.cutStartMs) / 1000);
-      cakeIntactGroup.visible = false;
-      cakeCutGroup.visible = true;
-      sliceGroup.visible = true;
       knifeGroup.visible = true;
 
-      if (ct < 0.90) {
-        const u = ct / 0.90;
+      if (ct < 1.10) {
+        const u = ct / 1.10;
         const ease = u * u * (3 - 2 * u);
-        knifeGroup.position.set(0.06, THREE.MathUtils.lerp(0.88, 0.22, ease), 0.24);
+        cakeIntactGroup.visible = true;
+        cakeCutGroup.visible = false;
+        sliceGroup.visible = false;
+        knifeGroup.position.set(0.06, THREE.MathUtils.lerp(1.06, 0.86, ease), 0.24);
+        knifeGroup.rotation.set(0.20, 0.32, 0);
+      } else if (ct < 2.45) {
+        const u = (ct - 1.10) / 1.35;
+        const ease = u * u * (3 - 2 * u);
+        cakeIntactGroup.visible = false;
+        cakeCutGroup.visible = true;
+        sliceGroup.visible = true;
+        knifeGroup.position.set(0.06, THREE.MathUtils.lerp(0.86, 0.22, ease), 0.24);
         knifeGroup.rotation.set(0.18, 0.32, 0);
         sliceGroup.position.set(0, 0, 0);
         sliceGroup.rotation.y = 0;
         sliceGroup.scale.setScalar(1.0);
-      } else if (ct < 2.10) {
-        const u = (ct - 0.90) / 1.20;
+      } else if (ct < 4.55) {
+        const u = (ct - 2.45) / 2.10;
         const ease = u * u * (3 - 2 * u);
-        // Carry slice outward, turn gently to reveal layered sponge cross-section, and seat flush on porcelain plate
+        cakeIntactGroup.visible = false;
+        cakeCutGroup.visible = true;
+        sliceGroup.visible = true;
         const sx = THREE.MathUtils.lerp(0, -0.10, ease);
-        const sy = Math.sin(u * Math.PI) * 0.14 + THREE.MathUtils.lerp(0, -0.088, ease);
+        const sy = Math.sin(u * Math.PI) * 0.16 + THREE.MathUtils.lerp(0, -0.088, ease);
         const sz = THREE.MathUtils.lerp(0, 0.52, ease);
         sliceGroup.position.set(sx, sy, sz);
         sliceGroup.rotation.y = ease * 0.85;
         sliceGroup.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.78, ease));
         knifeGroup.position.set(sx + 0.18, sy + 0.15, sz + 0.18);
         knifeGroup.rotation.set(0.05, 0.22, 0);
-      } else if (ct < 2.65) {
-        const u = (ct - 2.10) / 0.55;
+      } else if (ct < 5.60) {
+        const u = (ct - 4.55) / 1.05;
         const ease = u * u * (3 - 2 * u);
+        cakeIntactGroup.visible = false;
+        cakeCutGroup.visible = true;
+        sliceGroup.visible = true;
         sliceGroup.position.set(-0.10, -0.088, 0.52);
         sliceGroup.rotation.y = 0.85;
         sliceGroup.scale.setScalar(0.78);
-        knifeGroup.position.set(THREE.MathUtils.lerp(0.08, 0.42, ease), THREE.MathUtils.lerp(0.03, 0.08, ease), THREE.MathUtils.lerp(0.66, 0.72, ease));
+        knifeGroup.position.set(THREE.MathUtils.lerp(0.08, 0.44, ease), THREE.MathUtils.lerp(0.03, 0.08, ease), THREE.MathUtils.lerp(0.66, 0.72, ease));
         knifeGroup.rotation.set(0.0, 0.65, -0.06);
       } else {
+        cakeIntactGroup.visible = false;
+        cakeCutGroup.visible = true;
+        sliceGroup.visible = true;
         sliceGroup.position.set(-0.10, -0.088, 0.52);
         sliceGroup.rotation.y = 0.85;
         sliceGroup.scale.setScalar(0.78);
@@ -2139,22 +2430,25 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       l.rotation.x = Math.cos(elapsed * 0.72 + l.userData.phase) * 0.03;
     });
 
-    // Envelope flap & vellum card glide
+    // Envelope flap & vellum card glide (unhurried)
     const envTarget = state.envOpen ? 1.0 : 0.0;
-    state.envFactor += (envTarget - state.envFactor) * (1 - Math.exp(-5.0 * dt));
+    state.envFactor += (envTarget - state.envFactor) * (1 - Math.exp(-2.4 * dt));
     flapPivot.rotation.x = state.envFactor * -2.25;
     vellumCard.position.z = state.envFactor * -0.18;
     vellumCard.position.y = 0.016 + state.envFactor * 0.06;
     vellumCard.rotation.x = state.envFactor * 0.24;
 
-    // Gift #1 box hinged lid & luxury Moonlit Crystal Music Box + rising sparkle notes
+    // Gift #1 box hinged lid & luxury Moonlit Crystal Music Box (ALWAYS visible to keep shader program invariant!)
     const giftTarget = state.giftOpen ? 1.0 : 0.0;
-    state.giftFactor += (giftTarget - state.giftFactor) * (1 - Math.exp(-4.5 * dt));
+    state.giftFactor += (giftTarget - state.giftFactor) * (1 - Math.exp(-2.1 * dt));
     giftLidPivot.rotation.x = state.giftFactor * -1.95;
-    if (state.mbBoost > 0) state.mbBoost = Math.max(0, state.mbBoost - dt * 1.1);
-    const mbVis = state.giftFactor > 0.03;
-    musicBoxGroup.visible = mbVis;
-    if (mbVis) {
+    if (state.mbBoost > 0) state.mbBoost = Math.max(0, state.mbBoost - dt * 0.85);
+    musicBoxGroup.visible = true;
+    if (state.giftFactor <= 0.015) {
+      musicBoxGroup.position.y = 0.08;
+      musicBoxGroup.scale.setScalar(0.001);
+      mbNotes.forEach((mn) => { mn.mat.opacity = 0; });
+    } else {
       musicBoxGroup.position.y = 0.03 + state.giftFactor * 0.22;
       musicBoxGroup.scale.setScalar(0.68 + state.giftFactor * 0.36);
       const speedMult = 1.0 + state.mbBoost * 2.4;
@@ -2165,7 +2459,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
         st.mesh.position.set(Math.cos(a) * st.rad, st.y + Math.sin(elapsed * 2.2 + i) * 0.012, Math.sin(a) * st.rad);
       });
       mbNotes.forEach((mn, i) => {
-        const cyc = (elapsed * 0.38 + mn.phase) % 1;
+        const cyc = (elapsed * 0.36 + mn.phase) % 1;
         const r = 0.06 + cyc * 0.08;
         const a = mn.ang + cyc * 2.6;
         mn.sprite.position.set(Math.cos(a) * r, 0.24 + cyc * 0.24, Math.sin(a) * r);
@@ -2173,13 +2467,11 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
         const sc = 0.032 + Math.sin(cyc * Math.PI) * 0.024;
         mn.sprite.scale.set(sc, sc, 1);
       });
-    } else {
-      mbNotes.forEach((mn) => { mn.mat.opacity = 0; });
     }
     mbLight.intensity = (0.14 + state.mbBoost * 0.16) * state.giftFactor;
 
-    // Jar cork pop & firefly swirl burst
-    if (state.jarBurst > 0) state.jarBurst = Math.max(0, state.jarBurst - dt * 0.42);
+    // Jar cork pop & unhurried firefly swirl burst (~5.5s)
+    if (state.jarBurst > 0) state.jarBurst = Math.max(0, state.jarBurst - dt * 0.18);
     cork.position.y = 0.365 + Math.sin(state.jarBurst * Math.PI) * 0.28;
     cork.rotation.z = state.jarBurst * 0.55;
     jarFlies.forEach((f) => {
@@ -2215,14 +2507,22 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       b.line.geometry.attributes.position.needsUpdate = true;
     });
 
-    // Articulated flapping pastel 3D butterflies (touch + attraction + finale swirl around "نبأ"!)
+    // Articulated flapping pastel 3D butterflies (tappable flutter spin, touch attraction, & finale swirl!)
     butterflies.forEach((bf) => {
       const t = elapsed * bf.speed + bf.phase;
       let tx = bf.home.x + Math.sin(t) * bf.radius;
       let ty = bf.home.y + Math.sin(t * 1.7) * 0.35;
       let tz = bf.home.z + Math.cos(t * 0.85) * bf.radius;
 
-      if (state.bfFinale && bf.finaleSlot < 12) {
+      let excited = false;
+      if (bf.flutterTimer > 0) {
+        bf.flutterTimer = Math.max(0, bf.flutterTimer - dt);
+        excited = true;
+        const spinA = elapsed * 4.8 + bf.phase;
+        tx = bf.group.position.x + Math.cos(spinA) * 0.55;
+        ty = bf.home.y + 0.55 + Math.sin(elapsed * 3.8 + bf.phase) * 0.32;
+        tz = bf.group.position.z + Math.sin(spinA) * 0.55;
+      } else if (state.bfFinale && bf.finaleSlot < 12) {
         const ang = elapsed * 0.85 + (bf.finaleSlot / 12) * Math.PI * 2;
         const rx = 4.6 + (bf.finaleSlot % 3) * 0.9;
         const ry = 1.9 + (bf.finaleSlot % 2) * 0.7;
@@ -2243,14 +2543,34 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       _nextPos.set(tx, ty, tz);
       const curPos = bf.group.position;
       _prevPos.copy(curPos);
-      curPos.lerp(_nextPos, 1 - Math.exp(-(state.bfFinale ? 2.6 : 1.8) * dt));
+      curPos.lerp(_nextPos, 1 - Math.exp(-(excited ? 4.4 : (state.bfFinale ? 2.6 : 1.8)) * dt));
       if (curPos.distanceToSquared(_prevPos) > 0.00001) {
         _lookTarget.subVectors(curPos, _prevPos).add(curPos);
         bf.group.lookAt(_lookTarget);
       }
-      const flap = Math.sin(elapsed * bf.flapHz * Math.PI * 0.65 + bf.phase) * 0.92;
+      const flapHz = excited ? 16.0 : bf.flapHz;
+      const flap = Math.sin(elapsed * flapHz * Math.PI * 0.65 + bf.phase) * (excited ? 1.05 : 0.92);
       bf.wR.rotation.y = flap;
       bf.wL.rotation.y = -flap;
+    });
+
+    // Golden sparkle dust burst on tapped butterfly (1.6s)
+    bfSparkles.forEach((bs) => {
+      if (bs.age < 1.6) {
+        bs.age += dt;
+        const f = bs.age / 1.6;
+        const r = 0.08 + f * 0.85;
+        bs.sprite.position.set(
+          bs.ox + Math.cos(bs.ang + f * 2.2) * r,
+          bs.oy + f * 0.55 + Math.sin(f * Math.PI) * 0.22,
+          bs.oz + Math.sin(bs.ang + f * 2.2) * r
+        );
+        const s = 0.16 * Math.sin(f * Math.PI) + 0.04;
+        bs.sprite.scale.set(s, s, 1);
+        bs.mat.opacity = Math.sin(f * Math.PI) * 0.92;
+      } else {
+        bs.mat.opacity = 0;
+      }
     });
 
     // Floating 3D sky lanterns
@@ -2370,6 +2690,32 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     state.mbBoost = 1.0;
   }
 
+  function markLotusOpened(idx) {
+    const lg = lotusGroups[idx];
+    if (!lg) return;
+    lg.opened = true;
+    const p = lg.group.position;
+    pondMotes.forEach((pm) => {
+      pm.originX = THREE.MathUtils.clamp(p.x, -1.2, 1.2);
+      pm.originZ = THREE.MathUtils.clamp(p.z, -1.2, 1.2);
+      pm.age = 0;
+    });
+  }
+
+  function flutterButterfly(idx) {
+    const bf = butterflies[idx];
+    if (!bf) return null;
+    bf.flutterTimer = 2.6;
+    const wp = bf.group.position;
+    bfSparkles.forEach((bs, s) => {
+      bs.ox = wp.x;
+      bs.oy = wp.y;
+      bs.oz = wp.z;
+      bs.age = s * 0.04;
+    });
+    return wp.clone();
+  }
+
   function setTouchPoint(worldVec, strength = 1.0) {
     if (worldVec) state.touchPos.copy(worldVec);
     state.touchStrength = Math.max(state.touchStrength, strength);
@@ -2380,6 +2726,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     state,
     update,
     setPreset: applyPresetImmediateOrTarget,
+    applyPBRMaps,
     toggleCandles,
     extinguishCandles,
     relightCandles,
@@ -2396,6 +2743,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     openAllProps: () => { state.envOpen = true; state.giftOpen = true; state.jarBurst = 0.85; },
     nudgeBalloon,
     triggerPondRipple,
+    markLotusOpened,
+    flutterButterfly,
     setButterflyFinale,
     snapButterfliesToFinale,
     attractButterfliesToPoint,

@@ -1,12 +1,20 @@
-import { toEasternDigits, UI_TEXT, MELODY_NAMES } from './messages.js';
+import { toEasternDigits, UI_TEXT, MELODY_NAMES, WELCOME_COPY, CAT_MOOD_LABELS } from './messages.js';
 
 /**
- * Stage C frosted RTL overlay controller using native <dialog> top-layer modals
+ * Stage C2 frosted RTL overlay controller using native <dialog> top-layer modals
  * (Modern Web Guidance: showModal/close, closedby="any" + Safari fallback, no manual Esc trap).
  */
 export function createWorldUI({
   onEnterWorld,
   onFollowCat,
+  onCatPet,
+  onCatPlay,
+  onCatTreat,
+  onCatGuide,
+  onHeartNote,
+  onQuickOpenGift,
+  onQuickOpenLetter,
+  onSummonMeteor,
   onBlowMic,
   onBlowTap,
   onCutCake,
@@ -22,7 +30,22 @@ export function createWorldUI({
   const welcomeGate = document.getElementById('welcome-gate');
   const enterBtn = document.getElementById('btn-enter-world');
   const zoomDock = document.getElementById('zoom-dock');
+
   const followCatBtn = document.getElementById('btn-follow-cat');
+  const catPillLabel = document.getElementById('cat-pill-label');
+  const catBar = document.getElementById('cat-bar');
+  const catPetBtn = document.getElementById('btn-cat-pet');
+  const catPlayBtn = document.getElementById('btn-cat-play');
+  const catTreatBtn = document.getElementById('btn-cat-treat');
+  const catGuideBtn = document.getElementById('btn-cat-guide');
+
+  const tableBar = document.getElementById('table-bar');
+  const quickGiftBtn = document.getElementById('btn-quick-gift');
+  const quickLetterBtn = document.getElementById('btn-quick-letter');
+
+  const sanctuaryBar = document.getElementById('sanctuary-bar');
+  const summonMeteorBtn = document.getElementById('btn-summon-meteor');
+  const sanctuaryWishBtn = document.getElementById('btn-sanctuary-wish');
 
   const whisperEl = document.getElementById('animal-whisper');
   const whisperBadge = document.getElementById('whisper-animal');
@@ -37,6 +60,8 @@ export function createWorldUI({
   const noteBadge = document.getElementById('note-badge');
   const noteTitle = document.getElementById('note-title');
   const noteBody = document.getElementById('note-body');
+  const noteHeartBtn = document.getElementById('note-heart-btn');
+  const noteHeartLabel = document.getElementById('note-heart-label');
 
   const candleBar = document.getElementById('candle-bar');
   const micBtn = document.getElementById('btn-mic-blow');
@@ -70,7 +95,11 @@ export function createWorldUI({
   let whisperTimer = null;
   let carrierMode = 'lantern';
   let welcomeOpen = Boolean(welcomeGate && !welcomeGate.hidden);
+  let worldReady = false;
   let cutsceneActive = false;
+  let catBarRequested = false;
+  let currentNoteLiked = false;
+  let currentNoteTitle = '';
   let getJournalSnapshot = () => ({ secrets: [], discovered: new Set(), nextSecret: null });
 
   function anyDialogOpen() {
@@ -84,14 +113,24 @@ export function createWorldUI({
   }
 
   function syncFollowCatVisibility() {
-    if (!followCatBtn) return;
     const anyBarVisible =
       (candleBar && !candleBar.hidden) ||
       (cakeCutBar && !cakeCutBar.hidden) ||
       (giftBar && !giftBar.hidden) ||
       (starMapBar && !starMapBar.hidden) ||
-      (fireworksBar && !fireworksBar.hidden);
-    followCatBtn.hidden = welcomeOpen || cutsceneActive || anyDialogOpen() || anyBarVisible;
+      (fireworksBar && !fireworksBar.hidden) ||
+      (tableBar && !tableBar.hidden) ||
+      (sanctuaryBar && !sanctuaryBar.hidden);
+    const hideCat = welcomeOpen || cutsceneActive || anyDialogOpen() || anyBarVisible;
+    if (followCatBtn) {
+      followCatBtn.hidden = hideCat;
+      const expanded = !hideCat && catBarRequested;
+      followCatBtn.setAttribute('aria-expanded', String(expanded));
+      followCatBtn.classList.toggle('is-active', expanded);
+    }
+    if (catBar) {
+      catBar.hidden = hideCat || !catBarRequested;
+    }
   }
 
   // Safari fallback for <dialog closedby="any"> (Modern Web Guidance)
@@ -117,6 +156,14 @@ export function createWorldUI({
     });
   });
 
+  function setWorldReady(ready) {
+    worldReady = !!ready;
+    if (!enterBtn) return;
+    enterBtn.disabled = !worldReady;
+    enterBtn.dataset.ready = String(worldReady);
+    enterBtn.textContent = worldReady ? WELCOME_COPY.enterBtn : WELCOME_COPY.loadingBtn;
+  }
+
   function hideWelcomeGate() {
     if (!welcomeGate) return;
     welcomeOpen = false;
@@ -124,12 +171,12 @@ export function createWorldUI({
     welcomeGate.classList.add('is-leaving');
     setTimeout(() => {
       if (welcomeGate.classList.contains('is-leaving')) welcomeGate.hidden = true;
-    }, 750);
+    }, 1220);
     syncZoomDockVisibility();
     syncFollowCatVisibility();
   }
 
-  function showWhisper(label, text, durationMs = 5600) {
+  function showWhisper(label, text, durationMs = 6400) {
     if (!whisperEl || welcomeOpen) return;
     if (whisperTimer) clearTimeout(whisperTimer);
     whisperBadge.textContent = label || '';
@@ -144,8 +191,19 @@ export function createWorldUI({
     }, durationMs);
   }
 
+  function resetHeartBtn() {
+    currentNoteLiked = false;
+    if (noteHeartBtn) {
+      noteHeartBtn.classList.remove('is-liked');
+      noteHeartBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (noteHeartLabel) noteHeartLabel.textContent = UI_TEXT.heartReactBtn;
+  }
+
   function openNote({ badge = '', title = '', body = '' }) {
     if (!noteModal) return;
+    currentNoteTitle = title || '';
+    resetHeartBtn();
     noteBadge.textContent = badge;
     noteBadge.hidden = !badge;
     noteTitle.textContent = title;
@@ -163,6 +221,17 @@ export function createWorldUI({
     if (journalCount) {
       journalCount.textContent = `${toEasternDigits(done)}/${toEasternDigits(total)}`;
     }
+  }
+
+  function updateCatMood(mood = 'curious', _affection = 35) {
+    if (!catPillLabel) return;
+    const label = CAT_MOOD_LABELS[mood] || CAT_MOOD_LABELS.curious;
+    catPillLabel.textContent = `القطة • ${label}`;
+  }
+
+  function setCatBarVisible(vis) {
+    catBarRequested = !!vis;
+    syncFollowCatVisibility();
   }
 
   function renderJournal() {
@@ -211,6 +280,16 @@ export function createWorldUI({
 
   function closeJournal() {
     if (journalModal?.open) journalModal.close();
+  }
+
+  function setTableBarVisible(vis) {
+    if (tableBar) tableBar.hidden = !vis;
+    syncFollowCatVisibility();
+  }
+
+  function setSanctuaryBarVisible(vis) {
+    if (sanctuaryBar) sanctuaryBar.hidden = !vis;
+    syncFollowCatVisibility();
   }
 
   function setCandleBarVisible(vis) {
@@ -289,11 +368,44 @@ export function createWorldUI({
   // Event bindings
   if (enterBtn) {
     enterBtn.addEventListener('click', () => {
+      if (!worldReady) return;
       hideWelcomeGate();
       if (onEnterWorld) onEnterWorld();
     });
   }
-  if (followCatBtn) followCatBtn.addEventListener('click', () => { if (onFollowCat) onFollowCat(); });
+
+  if (followCatBtn) {
+    followCatBtn.addEventListener('click', () => {
+      setCatBarVisible(!catBarRequested);
+    });
+  }
+  if (catPetBtn) catPetBtn.addEventListener('click', () => { if (onCatPet) onCatPet(); });
+  if (catPlayBtn) catPlayBtn.addEventListener('click', () => { if (onCatPlay) onCatPlay(); });
+  if (catTreatBtn) catTreatBtn.addEventListener('click', () => { if (onCatTreat) onCatTreat(); });
+  if (catGuideBtn) {
+    catGuideBtn.addEventListener('click', () => {
+      setCatBarVisible(false);
+      if (onCatGuide) onCatGuide();
+      else if (onFollowCat) onFollowCat();
+    });
+  }
+
+  if (quickGiftBtn) quickGiftBtn.addEventListener('click', () => { if (onQuickOpenGift) onQuickOpenGift(); });
+  if (quickLetterBtn) quickLetterBtn.addEventListener('click', () => { if (onQuickOpenLetter) onQuickOpenLetter(); });
+  if (summonMeteorBtn) summonMeteorBtn.addEventListener('click', () => { if (onSummonMeteor) onSummonMeteor(); });
+  if (sanctuaryWishBtn) sanctuaryWishBtn.addEventListener('click', () => { if (onOpenWish) onOpenWish(); });
+
+  if (noteHeartBtn) {
+    noteHeartBtn.addEventListener('click', () => {
+      if (currentNoteLiked) return;
+      currentNoteLiked = true;
+      noteHeartBtn.classList.add('is-liked');
+      noteHeartBtn.setAttribute('aria-pressed', 'true');
+      if (noteHeartLabel) noteHeartLabel.textContent = UI_TEXT.heartReactDone;
+      if (onHeartNote) onHeartNote(currentNoteTitle);
+    });
+  }
+
   if (journalBtn) journalBtn.addEventListener('click', openJournal);
 
   if (micBtn) micBtn.addEventListener('click', () => { if (onBlowMic) onBlowMic(); });
@@ -320,6 +432,7 @@ export function createWorldUI({
   }
 
   return {
+    setWorldReady,
     hideWelcomeGate,
     isWelcomeOpen: () => welcomeOpen,
     showWhisper,
@@ -327,6 +440,10 @@ export function createWorldUI({
     closeNote,
     setJournalProvider: (fn) => { getJournalSnapshot = fn; },
     updateDiscoveryCount,
+    updateCatMood,
+    setCatBarVisible,
+    setTableBarVisible,
+    setSanctuaryBarVisible,
     setCandleBarVisible,
     setCakeCutBarVisible,
     setGiftBarVisible,

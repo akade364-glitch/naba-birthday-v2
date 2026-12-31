@@ -492,6 +492,182 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
   let ringLabelOpacity = 0;
   let skyFilamentBase = 0;
 
+  // Soft ambient preview (shimmering star-map gently visible in Sanctuary even before console ritual!)
+  let ambientSkyPreview = false;
+  let ambientPreviewMix = 0;
+  let sanctuaryMode = false;
+
+  // 3D Shooting Stars / Meteors Pool (interactive tap-to-catch + automatic nocturnal arcs!)
+  const meteorGroup = new THREE.Group();
+  scene.add(meteorGroup);
+  const mTailCanvas = document.createElement('canvas');
+  mTailCanvas.width = 16;
+  mTailCanvas.height = 64;
+  const mTailCtx = mTailCanvas.getContext('2d');
+  const mGrad = mTailCtx.createLinearGradient(0, 0, 0, 64);
+  mGrad.addColorStop(0.0, 'rgba(255,255,255,0.98)');
+  mGrad.addColorStop(0.22, 'rgba(255,255,255,0.58)');
+  mGrad.addColorStop(0.65, 'rgba(255,255,255,0.14)');
+  mGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  mTailCtx.fillStyle = mGrad;
+  mTailCtx.fillRect(0, 0, 16, 64);
+  const mTailAlphaTex = new THREE.CanvasTexture(mTailCanvas);
+
+  const meteorTailGeo = new THREE.CylinderGeometry(0.045, 0.004, 4.4, 5, 1, true);
+  meteorTailGeo.translate(0, -2.2, 0);
+  const meteorHitGeo = new THREE.SphereGeometry(2.4, 8, 8);
+  const meteorHitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const meteors = [];
+  for (let i = 0; i < 4; i++) {
+    const mg = new THREE.Group();
+    mg.visible = false;
+    const headMat = new THREE.SpriteMaterial({
+      map: starMapSpriteTex,
+      color: '#FFF6DE',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: true
+    });
+    const head = new THREE.Sprite(headMat);
+    head.scale.set(1.05, 1.05, 1);
+
+    const tailMat = new THREE.MeshBasicMaterial({
+      color: '#F8DC9E',
+      alphaMap: mTailAlphaTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      side: THREE.DoubleSide,
+      toneMapped: true
+    });
+    const tail = new THREE.Mesh(meteorTailGeo, tailMat);
+
+    const hit = new THREE.Mesh(meteorHitGeo, meteorHitMat);
+    hit.userData = { interact: 'meteor', idx: i };
+    interactive.push(hit);
+
+    mg.add(head, tail, hit);
+    meteorGroup.add(mg);
+    meteors.push({
+      group: mg,
+      head,
+      headMat,
+      tail,
+      tailMat,
+      active: false,
+      age: 0,
+      dur: 2.2,
+      from: new THREE.Vector3(),
+      to: new THREE.Vector3(),
+      dir: new THREE.Vector3()
+    });
+  }
+
+  // Burst sparkles when Naba catches a shooting star
+  const mBurstCount = 24;
+  const mBurstPos = new Float32Array(mBurstCount * 3);
+  const mBurstGeo = new THREE.BufferGeometry();
+  mBurstGeo.setAttribute('position', new THREE.BufferAttribute(mBurstPos, 3));
+  const mBurstMat = new THREE.PointsMaterial({
+    map: starMapSpriteTex,
+    color: '#FFE0BA',
+    size: 0.72,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: true
+  });
+  const mBurstPts = new THREE.Points(mBurstGeo, mBurstMat);
+  mBurstPts.frustumCulled = false;
+  scene.add(mBurstPts);
+  const mBurstVel = Array.from({ length: mBurstCount }, (_, i) => {
+    const a = (i / mBurstCount) * Math.PI * 2;
+    const sp = 2.0 + (i % 4) * 1.1;
+    return [Math.cos(a) * sp, Math.sin(a) * sp, Math.sin(i * 2.1) * 0.8];
+  });
+  const mBurstOrigin = new THREE.Vector3();
+  let mBurstAge = 99;
+  let meteorClock = 0;
+  let nextAutoMeteorAt = 4.2;
+
+  function spawnShootingStar(customFrom = null, customTo = null, dur = 2.4) {
+    const slot = meteors.find((m) => !m.active) || meteors[0];
+    if (customFrom && customTo) {
+      slot.from.copy(customFrom);
+      slot.to.copy(customTo);
+    } else {
+      const x0 = -12 + Math.random() * 14;
+      const y0 = 17 + Math.random() * 5;
+      const z0 = -28 - Math.random() * 8;
+      slot.from.set(x0, y0, z0);
+      slot.to.set(x0 + 13 + Math.random() * 7, y0 - 7.5 - Math.random() * 3.5, z0 - 2.0);
+    }
+    slot.dir.subVectors(slot.to, slot.from).normalize();
+    slot.tail.quaternion.setFromUnitVectors(UP_AXIS, slot.dir);
+    slot.age = 0;
+    slot.dur = dur;
+    slot.active = true;
+    slot.group.position.copy(slot.from);
+    slot.group.visible = true;
+    slot.headMat.opacity = 0;
+    slot.tailMat.opacity = 0;
+    return slot;
+  }
+
+  function triggerMeteorShower(count = 3) {
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        spawnShootingStar(
+          new THREE.Vector3(-10 + i * 4.5, 19.5 + (i % 2) * 2.0, -30 - i * 2),
+          new THREE.Vector3(6 + i * 4.0, 10.5 + (i % 2) * 1.5, -32 - i * 2),
+          2.6 + i * 0.25
+        );
+      }, i * 520);
+    }
+  }
+
+  function catchMeteor(idx) {
+    const m = meteors[idx];
+    if (!m || !m.active) return false;
+    mBurstOrigin.copy(m.group.position);
+    mBurstAge = 0;
+    m.active = false;
+    m.group.visible = false;
+    m.headMat.opacity = 0;
+    m.tailMat.opacity = 0;
+    return true;
+  }
+
+  function debugSpawnHeroMeteor() {
+    const s = spawnShootingStar(
+      new THREE.Vector3(-3.5, 17.8, -29.0),
+      new THREE.Vector3(9.5, 10.2, -31.0),
+      3.8
+    );
+    s.age = 1.35;
+    const u = s.age / s.dur;
+    s.group.position.lerpVectors(s.from, s.to, u);
+    s.headMat.opacity = 1.0;
+    s.tailMat.opacity = 0.85;
+  }
+
+  function setAmbientSkyPreview(active, instant = false) {
+    ambientSkyPreview = !!active;
+    if (instant) ambientPreviewMix = ambientSkyPreview ? 1.0 : 0.0;
+  }
+
+  function setSanctuaryMode(active) {
+    sanctuaryMode = !!active;
+    if (sanctuaryMode) nextAutoMeteorAt = Math.min(nextAutoMeteorAt, meteorClock + 2.0);
+  }
+
   function triggerStarMap() {
     ritualStartMs = performance.now();
     lastDrawProg = -1;
@@ -499,7 +675,6 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
     ringLabelOpacity = 0;
     skyFilamentBase = 0;
     const wasSky = ritualState === 'sky';
-    // Reset stars & filaments cleanly so replay choreographs from scratch
     skyStars.forEach((s) => { s.mat.opacity = 0; s.sprite.scale.setScalar(0.01); });
     skyFilaments.forEach((f) => { f.mesh.visible = false; f.mesh.scale.y = 0.001; });
     skyLabelMats.forEach((m) => { m.opacity = 0; });
@@ -635,17 +810,18 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
   }
 
   function update(elapsed, dt) {
+    // 1. Unhurried 14.5s Star-Map Choreography
     if (ritualState === 'playing') {
       const rt = Math.max(0, (performance.now() - ritualStartMs) / 1000);
 
-      // Stage 1 (0.0..0.8s): velvet cover opens gently
-      const openF = THREE.MathUtils.clamp(rt / 0.80, 0, 1);
+      // Stage 1 (0.0..1.6s): velvet cover opens gently
+      const openF = THREE.MathUtils.clamp(rt / 1.60, 0, 1);
       const openEase = openF * openF * (3 - 2 * openF);
       coverPivot.rotation.z = openEase * 2.15;
       bookLight.intensity = openEase * 1.35;
 
-      // Stage 2 (0.5..2.0s): ink draws progressively across parchment
-      const drawProg = THREE.MathUtils.clamp((rt - 0.50) / 1.50, 0, 1);
+      // Stage 2 (1.1..3.8s): ink draws progressively across parchment
+      const drawProg = THREE.MathUtils.clamp((rt - 1.10) / 2.70, 0, 1);
       if (Math.abs(drawProg - lastDrawProg) > 0.03 || (drawProg === 1 && lastDrawProg !== 1)) {
         lastDrawProg = drawProg;
         drawStarMapCanvas(mapCanvas, drawProg);
@@ -653,9 +829,9 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
       }
       pageMat.emissiveIntensity = 0.16 + drawProg * 0.78;
 
-      // Stage 3 (1.9..3.3s): parchment lifts & dissolves into 60 swirling golden stardust motes
-      if (rt >= 1.90 && rt < 3.45) {
-        const liftF = THREE.MathUtils.clamp((rt - 1.90) / 1.40, 0, 1);
+      // Stage 3 (3.6..6.2s): parchment lifts & dissolves into 60 swirling golden stardust motes
+      if (rt >= 3.60 && rt < 6.45) {
+        const liftF = THREE.MathUtils.clamp((rt - 3.60) / 2.60, 0, 1);
         const liftEase = liftF * liftF * (3 - 2 * liftF);
         risingMapMesh.visible = liftF < 0.85;
         risingMapMesh.position.set(
@@ -671,29 +847,25 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
         risingMapMesh.scale.setScalar(1.0 + liftEase * 1.4);
         risingMat.opacity = Math.sin(Math.min(1, liftF / 0.85) * Math.PI) * 0.62;
 
-        // Rising stardust swirl
         const dArr = dustGeo.attributes.position.array;
         for (let i = 0; i < DUST_COUNT; i++) {
           const dm = dustMeta[i];
-          const df = THREE.MathUtils.clamp((rt - 2.0 - dm.lag) / 1.15, 0, 1);
+          const df = THREE.MathUtils.clamp((rt - 3.7 - dm.lag) / 2.0, 0, 1);
           const swirl = dm.rad * (1 + df * 3.5) * Math.sin(df * Math.PI);
-          const sx = THREE.MathUtils.lerp(bookGroup.position.x, dm.endX, df) + Math.cos(dm.angle + df * 5.0) * swirl;
-          const sy = THREE.MathUtils.lerp(bookGroup.position.y + 0.14, dm.endY, df);
-          const sz = THREE.MathUtils.lerp(bookGroup.position.z, dm.endZ, df) + Math.sin(dm.angle + df * 5.0) * swirl;
-          dArr[i * 3] = sx;
-          dArr[i * 3 + 1] = sy;
-          dArr[i * 3 + 2] = sz;
+          dArr[i * 3] = THREE.MathUtils.lerp(bookGroup.position.x, dm.endX, df) + Math.cos(dm.angle + df * 5.0) * swirl;
+          dArr[i * 3 + 1] = THREE.MathUtils.lerp(bookGroup.position.y + 0.14, dm.endY, df);
+          dArr[i * 3 + 2] = THREE.MathUtils.lerp(bookGroup.position.z, dm.endZ, df) + Math.sin(dm.angle + df * 5.0) * swirl;
         }
         dustGeo.attributes.position.needsUpdate = true;
-        dustMat.opacity = Math.sin(THREE.MathUtils.clamp((rt - 1.9) / 1.55, 0, 1) * Math.PI) * 0.90;
+        dustMat.opacity = Math.sin(THREE.MathUtils.clamp((rt - 3.6) / 2.85, 0, 1) * Math.PI) * 0.90;
       } else {
         risingMapMesh.visible = false;
         risingMat.opacity = 0;
         dustMat.opacity = 0;
       }
 
-      // Stage 4 (3.0..5.0s): stars ignite sequentially one-by-one
-      const starProg = THREE.MathUtils.clamp((rt - 3.0) / 2.0, 0, 1);
+      // Stage 4 (5.6..9.4s): stars ignite sequentially one-by-one
+      const starProg = THREE.MathUtils.clamp((rt - 5.6) / 3.8, 0, 1);
       const totalStars = skyStars.length;
       const targetLit = Math.floor(starProg * totalStars + 0.001);
       if (targetLit > starsLitCount) {
@@ -709,8 +881,8 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
         s.sprite.scale.set(sc, sc, 1);
       });
 
-      // Stage 5 (4.8..7.2s): hair-fine golden filaments draw from Star A -> Star B
-      const filProg = THREE.MathUtils.clamp((rt - 4.8) / 2.4, 0, 1);
+      // Stage 5 (9.0..12.8s): hair-fine golden filaments draw from Star A -> Star B
+      const filProg = THREE.MathUtils.clamp((rt - 9.0) / 3.8, 0, 1);
       const totalF = skyFilaments.length;
       skyFilaments.forEach((f, i) => {
         const seg = THREE.MathUtils.clamp(filProg * totalF - i, 0, 1);
@@ -723,17 +895,22 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
       });
       skyFilamentBase = filProg > 0 ? 0.72 : 0;
 
-      // Stage 6 (6.8..8.0s): subtle astrolabe rings & Arabic labels fade in
-      ringLabelOpacity = THREE.MathUtils.clamp((rt - 6.8) / 1.2, 0, 1);
+      // Stage 6 (12.2..14.5s): subtle astrolabe rings & Arabic labels fade in + celebratory meteor!
+      ringLabelOpacity = THREE.MathUtils.clamp((rt - 12.2) / 2.3, 0, 1);
 
-      if (rt >= 8.05) {
+      if (rt >= 14.55) {
         risingMapMesh.visible = false;
         risingMat.opacity = 0;
         dustMat.opacity = 0;
         ritualState = 'sky';
         skyFilamentBase = 0.72;
         ringLabelOpacity = 1.0;
+        spawnShootingStar();
       }
+      filamentMat.opacity = skyFilamentBase;
+      ringMat.opacity = ringLabelOpacity * 0.18;
+      const lblOp = ringLabelOpacity * 0.86;
+      for (let i = 0; i < skyLabelMats.length; i++) skyLabelMats[i].opacity = lblOp;
     } else if (ritualState === 'sky') {
       coverPivot.rotation.z = THREE.MathUtils.lerp(coverPivot.rotation.z, 2.15, 1 - Math.exp(-3 * dt));
       bookLight.intensity = 0.85 + Math.sin(elapsed * 1.6) * 0.14;
@@ -744,37 +921,98 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
         s.mat.opacity = twinkle;
         s.sprite.scale.set(s.baseScale, s.baseScale, 1);
       });
+      filamentMat.opacity = skyFilamentBase;
+      ringMat.opacity = ringLabelOpacity * 0.18;
+      const lblOp = ringLabelOpacity * 0.86;
+      for (let i = 0; i < skyLabelMats.length; i++) skyLabelMats[i].opacity = lblOp;
+    } else {
+      // Closed ritual: softly shimmer ambient star-map preview when in Sanctuary!
+      const tgt = ambientSkyPreview ? 1.0 : 0.0;
+      ambientPreviewMix += (tgt - ambientPreviewMix) * (1 - Math.exp(-2.2 * dt));
+      if (ambientPreviewMix > 0.008) {
+        skyStars.forEach((s) => {
+          const twinkle = 0.82 + 0.18 * Math.sin(elapsed * 2.1 + s.phase);
+          s.mat.opacity = 0.58 * ambientPreviewMix * twinkle;
+          s.sprite.scale.set(s.baseScale * 0.88, s.baseScale * 0.88, 1);
+        });
+        skyFilaments.forEach((f) => {
+          f.mesh.visible = true;
+          f.mesh.scale.y = f.len;
+        });
+        filamentMat.opacity = 0.36 * ambientPreviewMix;
+        ringMat.opacity = 0.11 * ambientPreviewMix;
+        const lblOp = 0.58 * ambientPreviewMix;
+        for (let i = 0; i < skyLabelMats.length; i++) skyLabelMats[i].opacity = lblOp;
+      } else {
+        filamentMat.opacity = 0;
+        ringMat.opacity = 0;
+        for (let i = 0; i < skyLabelMats.length; i++) skyLabelMats[i].opacity = 0;
+      }
     }
 
-    filamentMat.opacity = skyFilamentBase;
-    ringMat.opacity = ringLabelOpacity * 0.18;
-    const lblOp = ringLabelOpacity * 0.86;
-    for (let i = 0; i < skyLabelMats.length; i++) {
-      skyLabelMats[i].opacity = lblOp;
+    // 2. Shooting Stars / Meteors auto-schedule & animation (frame-synced clock prevents stacking)
+    meteorClock += dt;
+    if (meteorClock >= nextAutoMeteorAt) {
+      const activeCount = meteors.reduce((acc, m) => acc + (m.active ? 1 : 0), 0);
+      const maxAuto = sanctuaryMode ? 2 : 1;
+      if (activeCount < maxAuto) spawnShootingStar();
+      nextAutoMeteorAt = meteorClock + (sanctuaryMode ? 3.2 + Math.random() * 2.2 : 5.4 + Math.random() * 3.0);
+    }
+    meteors.forEach((m) => {
+      if (!m.active) return;
+      m.age += dt;
+      const u = m.age / m.dur;
+      if (u >= 1.0) {
+        m.active = false;
+        m.group.visible = false;
+        m.headMat.opacity = 0;
+        m.tailMat.opacity = 0;
+        return;
+      }
+      m.group.position.lerpVectors(m.from, m.to, u);
+      const env = Math.sin(u * Math.PI);
+      m.headMat.opacity = Math.min(1, env * 1.45);
+      m.tailMat.opacity = env * 0.78;
+    });
+
+    if (mBurstAge < 1.6) {
+      mBurstAge += dt;
+      const f = mBurstAge / 1.6;
+      const arr = mBurstGeo.attributes.position.array;
+      for (let i = 0; i < mBurstCount; i++) {
+        const v = mBurstVel[i];
+        arr[i * 3] = mBurstOrigin.x + v[0] * f;
+        arr[i * 3 + 1] = mBurstOrigin.y + v[1] * f - f * f * 1.6;
+        arr[i * 3 + 2] = mBurstOrigin.z + v[2] * f;
+      }
+      mBurstGeo.attributes.position.needsUpdate = true;
+      mBurstMat.opacity = Math.max(0, 1 - f) * 0.96;
+    } else {
+      mBurstMat.opacity = 0;
     }
 
-    // 2. Wish Carriers (Lanterns & Flapping Origami Moon Cranes)
+    // 3. Wish Carriers (Unhurried Lanterns & Flapping Origami Moon Cranes)
     for (let i = wishes.length - 1; i >= 0; i--) {
       const w = wishes[i];
       w.age += dt;
       if (w.mode === 'crane' && w.crane) {
-        const spiralR = Math.min(2.6, 0.55 + w.age * 0.36);
-        const ang = w.age * 0.72 + w.phase;
+        const spiralR = Math.min(2.6, 0.55 + w.age * 0.28);
+        const ang = w.age * 0.58 + w.phase;
         w.group.position.x = w.start.x + Math.sin(ang) * spiralR;
-        w.group.position.y = w.start.y + w.age * 0.88;
-        w.group.position.z = w.start.z - w.age * 0.75 + (Math.cos(ang) - 1) * 0.65;
-        w.group.rotation.y = Math.atan2(Math.cos(ang) * spiralR, -0.75 - Math.sin(ang) * 0.65);
-        const flap = Math.sin(elapsed * 8.5 + w.phase) * 0.72;
+        w.group.position.y = w.start.y + w.age * 0.48;
+        w.group.position.z = w.start.z - w.age * 0.50 + (Math.cos(ang) - 1) * 0.55;
+        w.group.rotation.y = Math.atan2(Math.cos(ang) * spiralR, -0.50 - Math.sin(ang) * 0.55);
+        const flap = Math.sin(elapsed * 7.2 + w.phase) * 0.72;
         w.crane.wRPivot.rotation.z = flap;
         w.crane.wLPivot.rotation.z = -flap;
       } else {
-        w.group.position.x += Math.sin(elapsed * 0.6 + w.phase) * 0.22 * dt;
-        w.group.position.y += 0.78 * dt;
-        w.group.position.z -= 0.42 * dt;
-        w.group.rotation.y += 0.16 * dt;
+        w.group.position.x += Math.sin(elapsed * 0.45 + w.phase) * 0.18 * dt;
+        w.group.position.y += 0.42 * dt;
+        w.group.position.z -= 0.28 * dt;
+        w.group.rotation.y += 0.12 * dt;
       }
       w.trail.forEach((tr) => {
-        const cyc = (elapsed * 1.3 + tr.phase) % 1;
+        const cyc = (elapsed * 0.95 + tr.phase) % 1;
         tr.mesh.position.y = -0.18 - cyc * 0.75;
         tr.mesh.scale.setScalar(1 - cyc * 0.65);
       });
@@ -791,8 +1029,15 @@ export function createRituals({ scene, interactive, preset, glowTex, sparkleTex,
     syncConsoleAnchor,
     triggerStarMap,
     finishRisingPaper,
+    setAmbientSkyPreview,
+    setSanctuaryMode,
+    spawnShootingStar,
+    triggerMeteorShower,
+    catchMeteor,
+    debugSpawnHeroMeteor,
     isStarMapOpen: () => ritualState !== 'closed',
     getStarMapState: () => ritualState,
+    getActiveMeteorCount: () => meteors.filter((m) => m.active).length,
     launchWish
   };
 }

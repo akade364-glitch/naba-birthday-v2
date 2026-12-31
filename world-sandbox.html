@@ -86,7 +86,7 @@
       stroke-linejoin: round;
     }
 
-    /* Secret-preserving frosted Welcome Gate */
+    /* Theatrical Secret-Preserving Welcome Curtain (renders instantly at 0ms) */
     #welcome-gate {
       position: fixed;
       inset: 0;
@@ -94,68 +94,147 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background: radial-gradient(circle at 50% 38%, rgba(28, 24, 38, 0.62) 0%, rgba(8, 10, 18, 0.88) 76%);
-      backdrop-filter: blur(12px) saturate(120%);
-      -webkit-backdrop-filter: blur(12px) saturate(120%);
-      transition: opacity 0.72s ease, visibility 0.72s ease;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 34%, rgba(44, 34, 52, 0.72) 0%, rgba(12, 12, 22, 0.94) 68%, rgba(6, 7, 13, 0.98) 100%);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), display 1.15s;
+      transition-behavior: allow-discrete;
+    }
+    #welcome-gate::before {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 14% 22%, rgba(255, 240, 200, 0.72), transparent 65%),
+        radial-gradient(1.4px 1.4px at 78% 18%, rgba(244, 211, 140, 0.65), transparent 65%),
+        radial-gradient(2px 2px at 62% 76%, rgba(255, 232, 188, 0.56), transparent 65%),
+        radial-gradient(1.5px 1.5px at 26% 72%, rgba(232, 178, 192, 0.55), transparent 65%),
+        radial-gradient(1.2px 1.2px at 88% 58%, rgba(255, 244, 222, 0.62), transparent 65%),
+        radial-gradient(1.8px 1.8px at 42% 12%, rgba(244, 211, 140, 0.52), transparent 65%),
+        radial-gradient(1.3px 1.3px at 10% 52%, rgba(255, 244, 222, 0.50), transparent 65%),
+        radial-gradient(1.5px 1.5px at 52% 88%, rgba(244, 211, 140, 0.48), transparent 65%);
+      opacity: 0.78;
     }
     #welcome-gate.is-leaving {
       opacity: 0;
-      visibility: hidden;
+      transform: scale(1.06);
       pointer-events: none;
     }
     .welcome-card {
-      width: min(92vw, 360px);
+      position: relative;
+      z-index: 1;
+      width: min(92vw, 376px);
       text-align: center;
-      padding: 36px 26px 30px;
-      border-radius: 28px;
-      border: 1px solid rgba(242, 206, 138, 0.28);
-      background: linear-gradient(170deg, rgba(24, 22, 34, 0.72), rgba(11, 13, 22, 0.82));
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.56);
+      padding: 40px 26px 32px;
+      border-radius: 30px;
+      border: 1px solid rgba(244, 211, 140, 0.34);
+      background: linear-gradient(168deg, rgba(28, 23, 38, 0.76), rgba(10, 12, 21, 0.88));
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 244, 220, 0.16);
     }
     .welcome-moon-mark {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
       margin: 0 auto 14px;
       color: #f4d38c;
-      opacity: 0.92;
+      filter: drop-shadow(0 0 14px rgba(244, 211, 140, 0.38));
     }
     .welcome-date {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
       font-size: 13px;
       font-weight: 500;
-      color: rgba(244, 211, 140, 0.88);
-      letter-spacing: 0.03em;
+      color: rgba(244, 211, 140, 0.90);
+      letter-spacing: 0.04em;
+    }
+    .welcome-prelude {
+      margin: 0 0 8px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(250, 238, 220, 0.78);
     }
     .welcome-title {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
-      font-size: 36px;
-      line-height: 1.25;
+      font-size: 46px;
+      line-height: 1.22;
       font-weight: 700;
       color: #fff6e5;
+      text-shadow: 0 0 28px rgba(244, 211, 140, 0.34);
+    }
+    .welcome-subtitle {
+      margin: 0 0 8px;
+      font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+      font-size: 18px;
+      line-height: 1.5;
+      color: rgba(255, 232, 198, 0.94);
     }
     .welcome-whisper {
-      margin: 0 0 26px;
-      font-size: 14.5px;
+      margin: 0 0 28px;
+      font-size: 13.5px;
       line-height: 1.75;
-      color: rgba(248, 240, 228, 0.80);
+      color: rgba(244, 235, 222, 0.74);
     }
     #btn-enter-world {
-      min-height: 48px;
-      padding: 0 34px;
+      min-height: 50px;
+      min-width: 210px;
+      padding: 0 32px;
       border-radius: 999px;
-      border: 1px solid rgba(244, 211, 140, 0.72);
-      background: linear-gradient(135deg, rgba(229, 185, 115, 0.30), rgba(212, 138, 155, 0.24));
-      color: #fff8ec;
+      border: 1px solid rgba(244, 211, 140, 0.45);
+      background: rgba(229, 185, 115, 0.14);
+      color: rgba(255, 246, 226, 0.80);
       font-family: inherit;
       font-size: 15px;
       font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 250, 240, 0.25);
-      transition: transform 0.2s ease, background 0.24s ease, border-color 0.24s ease;
+      cursor: progress;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 250, 240, 0.22);
+      transition: transform 0.2s ease, background 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
     }
-    #btn-enter-world:active { transform: scale(0.95); }
+    #btn-enter-world[data-ready="true"] {
+      cursor: pointer;
+      color: #fff8ec;
+      border-color: rgba(244, 211, 140, 0.86);
+      background: linear-gradient(135deg, rgba(229, 185, 115, 0.38), rgba(212, 138, 155, 0.30));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 0 26px rgba(244, 211, 140, 0.22), inset 0 1px 0 rgba(255, 250, 240, 0.34);
+    }
+    #btn-enter-world[data-ready="true"]:active { transform: scale(0.95); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #welcome-gate::before {
+        animation: star-drift 22s ease-in-out infinite alternate;
+      }
+      .welcome-beat {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: beat-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .welcome-beat-1 { animation-delay: 0.08s; }
+      .welcome-beat-2 { animation-delay: 0.38s; }
+      .welcome-beat-3 { animation-delay: 0.72s; }
+      .welcome-beat-4 { animation-delay: 1.12s; }
+      #btn-enter-world[data-ready="true"] {
+        opacity: 1;
+        transform: translateY(0);
+        animation: cta-glow 2.8s ease-in-out infinite;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #welcome-gate { transition-duration: 0.2s; transform: none; }
+      #welcome-gate.is-leaving { transform: none; }
+    }
+    @keyframes star-drift {
+      from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.65; }
+      to { transform: translate3d(-1.5%, -2.5%, 0) scale(1.04); opacity: 0.95; }
+    }
+    @keyframes beat-rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cta-glow {
+      0%, 100% { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 0 18px rgba(244, 211, 140, 0.16), inset 0 1px 0 rgba(255, 250, 240, 0.34); }
+      50% { box-shadow: 0 14px 38px rgba(0, 0, 0, 0.44), 0 0 34px rgba(244, 211, 140, 0.36), inset 0 1px 0 rgba(255, 250, 240, 0.44); }
+    }
 
     /* Top HUD chrome (hidden cleanly while Welcome Gate covers screen) */
     body.is-gate-open .mood-dock,
@@ -163,7 +242,8 @@
     body.is-gate-open .top-actions,
     body.is-gate-open .zoom-dock,
     body.is-gate-open .vista-dock,
-    body.is-gate-open #btn-follow-cat {
+    body.is-gate-open #btn-follow-cat,
+    body.is-gate-open .context-bar {
       opacity: 0;
       pointer-events: none;
     }
@@ -419,7 +499,36 @@
       z-index: 1;
     }
 
-    /* Bottom-center: 6 Named Arabic Stations */
+    #cat-bar {
+      bottom: calc(124px + env(safe-area-inset-bottom));
+    }
+    .note-heart-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-color: rgba(232, 162, 178, 0.36);
+      background: rgba(232, 162, 178, 0.14);
+      color: #fde3ea;
+    }
+    .note-heart-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: transparent;
+      stroke-width: 1.85;
+      transition: fill 0.24s ease, transform 0.24s ease;
+    }
+    .note-heart-btn.is-liked {
+      border-color: rgba(242, 152, 174, 0.85);
+      background: rgba(232, 132, 156, 0.28);
+      color: #fff2f5;
+    }
+    .note-heart-btn.is-liked svg {
+      fill: #f08ca4;
+      transform: scale(1.12);
+    }
+
+    /* Bottom-center: 7 Compact Single-Row Arabic Stations */
     .vista-dock {
       position: fixed;
       bottom: calc(16px + env(safe-area-inset-bottom));
@@ -428,23 +537,27 @@
       z-index: 10;
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
       padding: 4px 5px;
       border-radius: 999px;
-      max-width: calc(100vw - 14px);
+      max-width: calc(100vw - 12px);
+      overflow-x: auto;
+      scrollbar-width: none;
       transition: opacity 0.35s ease;
     }
+    .vista-dock::-webkit-scrollbar { display: none; }
     .station-btn {
       min-height: 40px;
-      padding: 0 9px;
+      padding: 0 7px;
       border: 1px solid transparent;
       border-radius: 999px;
       background: transparent;
       color: rgba(250, 242, 230, 0.72);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       transition: color 0.22s ease, background 0.22s ease, border-color 0.22s ease;
     }
@@ -651,36 +764,6 @@
     }
     .wish-actions .pill-btn { flex: 1; }
 
-    /* Silent pulsing orb loading veil */
-    #loading-veil {
-      position: fixed;
-      inset: 0;
-      z-index: 45;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at 50% 45%, #171824 0%, #090b12 72%);
-      transition: opacity 0.65s ease, visibility 0.65s ease;
-    }
-    #loading-veil.is-hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .orb-ring {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(242, 206, 138, 0.22);
-      border-top-color: rgba(245, 214, 152, 0.9);
-      box-shadow: 0 0 28px rgba(242, 206, 138, 0.16);
-      animation: orb-spin 1.1s linear infinite, orb-pulse 2.2s ease-in-out infinite;
-    }
-    @keyframes orb-spin { to { transform: rotate(360deg); } }
-    @keyframes orb-pulse {
-      0%, 100% { opacity: 0.72; }
-      50% { opacity: 1; }
-    }
-
     #context-lost-btn {
       position: fixed;
       top: 50%;
@@ -695,17 +778,19 @@
 <body class="is-gate-open">
   <canvas id="world-canvas" aria-label="عالم ليلة ١/١"></canvas>
 
-  <!-- Secret-preserving Welcome Gate -->
+  <!-- Theatrical Secret-Preserving Welcome Curtain -->
   <div id="welcome-gate">
     <div class="welcome-card">
-      <svg class="welcome-moon-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.2 6.2 0 0 0 10.5 10.5z" fill="rgba(244,211,140,0.16)" />
+      <svg class="welcome-moon-mark welcome-beat welcome-beat-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.2 6.2 0 0 0 10.5 10.5z" fill="rgba(244,211,140,0.18)" />
         <path d="M18.5 5.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="currentColor" stroke="none" />
       </svg>
-      <p class="welcome-date">ليلة ١ / ١ / ٢٠٢٧</p>
-      <h1 class="welcome-title">أهلاً بكِ يا نبأ</h1>
-      <p class="welcome-whisper">مكانٌ هادئ أُعدّ لليلتكِ… خطوة واحدة وتبدئين الاكتشاف.</p>
-      <button id="btn-enter-world" type="button">ادخلي العالم</button>
+      <p class="welcome-date welcome-beat welcome-beat-1">ليلة ١ / ١ / ٢٠٢٧</p>
+      <p class="welcome-prelude welcome-beat welcome-beat-2">حين تهدأ الدنيا عند منتصف الليل…</p>
+      <h1 class="welcome-title welcome-beat welcome-beat-3">نبأ</h1>
+      <p class="welcome-subtitle welcome-beat welcome-beat-3">ثمة عالمٌ أُوقد نوره لأجلكِ وحدكِ</p>
+      <p class="welcome-whisper welcome-beat welcome-beat-4">لا تتعجلي… خذي نفساً هادئاً، فكل خطوةٍ هنا تحمل لكِ شعوراً مختلفاً.</p>
+      <button id="btn-enter-world" class="welcome-beat welcome-beat-4" type="button" data-ready="false" disabled>تُضاء النجوم الآن…</button>
     </div>
   </div>
 
@@ -773,8 +858,8 @@
     </button>
   </div>
 
-  <!-- Cat Guide Pill -->
-  <button id="btn-follow-cat" type="button" hidden>
+  <!-- Emotional Cat Companion Pill & Care Bar -->
+  <button id="btn-follow-cat" type="button" hidden aria-expanded="false" aria-controls="cat-bar">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="7.5" cy="10" r="1.7" />
       <circle cx="11" cy="7.5" r="1.7" />
@@ -782,10 +867,38 @@
       <circle cx="17.5" cy="11.5" r="1.7" />
       <path d="M12 13.5c-2.6 0-4.6 1.8-4.6 3.7 0 1.3 1.2 2.3 2.5 2.3h4.2c1.3 0 2.5-1 2.5-2.3 0-1.9-2-3.7-4.6-3.7z" />
     </svg>
-    <span>اتبعي القطة</span>
+    <span id="cat-pill-label">القطة • فضولية</span>
   </button>
 
+  <div id="cat-bar" class="context-bar hud-glass" hidden role="group" aria-label="رفيقتك القطة">
+    <button id="btn-cat-pet" class="pill-btn is-primary" type="button"><span>دلّليها</span></button>
+    <button id="btn-cat-play" class="pill-btn" type="button"><span>العبي معها</span></button>
+    <button id="btn-cat-treat" class="pill-btn" type="button"><span>حلوى</span></button>
+    <button id="btn-cat-guide" class="pill-btn" type="button"><span>دلّيني</span></button>
+  </div>
+
   <!-- Contextual action bars -->
+  <div id="table-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-quick-gift" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" /><path d="M12 8v13" /></svg>
+      <span>صندوق الهدية</span>
+    </button>
+    <button id="btn-quick-letter" class="pill-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+      <span>الرسالة المختومة</span>
+    </button>
+  </div>
+
+  <div id="sanctuary-bar" class="context-bar hud-glass" hidden>
+    <button id="btn-summon-meteor" class="pill-btn is-primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.2L20.5 11.5l-6.3 2.3L12 20l-2.2-6.2L3.5 11.5l6.3-2.3z" /></svg>
+      <span>تمنّي مع شهاب</span>
+    </button>
+    <button id="btn-sanctuary-wish" class="pill-btn" type="button">
+      <span>اكتبي أمنية</span>
+    </button>
+  </div>
+
   <div id="candle-bar" class="context-bar hud-glass" hidden>
     <button id="btn-mic-blow" class="pill-btn is-primary" type="button" aria-pressed="false">
       <span id="mic-level-fill" aria-hidden="true"></span>
@@ -862,9 +975,15 @@
       <span id="note-badge" class="modal-badge" hidden></span>
       <h1 id="note-title" class="modal-title"></h1>
       <p id="note-body" class="modal-body"></p>
-      <form method="dialog" class="modal-footer">
-        <button id="note-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
-      </form>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <button id="note-heart-btn" class="pill-btn note-heart-btn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4l-1.3-1.2C5.4 14.3 2 11.2 2 7.5 2 4.6 4.3 2.5 7 2.5c1.7 0 3.3.8 4.4 2.1h1.2C13.7 3.3 15.3 2.5 17 2.5c2.7 0 5 2.1 5 5 0 3.7-3.4 6.8-8.7 11.7L12 20.4z" /></svg>
+          <span id="note-heart-label">أحببتُ هذه الكلمات</span>
+        </button>
+        <form method="dialog" style="margin:0;">
+          <button id="note-close" class="pill-btn is-primary" type="submit" value="close" autofocus>إغلاق</button>
+        </form>
+      </div>
     </div>
   </dialog>
 
@@ -878,7 +997,7 @@
     </div>
   </dialog>
 
-  <!-- 6 Named Stations -->
+  <!-- 7 Compact Single-Row Stations -->
   <nav class="vista-dock hud-glass" aria-label="المحطات">
     <button class="station-btn is-active" type="button" data-vista="0" aria-pressed="true">الحديقة</button>
     <button class="station-btn" type="button" data-vista="1" aria-pressed="false">البركة</button>
@@ -886,16 +1005,13 @@
     <button class="station-btn" type="button" data-vista="3" aria-pressed="false">الكعكة</button>
     <button class="station-btn" type="button" data-vista="4" aria-pressed="false">الخريطة</button>
     <button class="station-btn" type="button" data-vista="5" aria-pressed="false">الشرفة</button>
+    <button class="station-btn" type="button" data-vista="6" aria-pressed="false">الجلسة</button>
   </nav>
-
-  <div id="loading-veil" aria-hidden="true">
-    <div class="orb-ring"></div>
-  </div>
 
   <button id="context-lost-btn" class="hud-btn" type="button" hidden aria-label="إعادة التحميل">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
   </button>
 
-  <script type="module" src="./world-sandbox.bundle.js"></script>
+  <script type="module" src="./world-sandbox.bundle.js" fetchpriority="high"></script>
 </body>
 </html>

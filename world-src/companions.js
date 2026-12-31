@@ -3,8 +3,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createKoiScaleTexture } from './textures.js';
 
 const POND_CENTER = new THREE.Vector3(-3.2, -0.035, 8.9);
-const PERCH_A = new THREE.Vector3(-0.18, 1.14, -8.12); // Terrace balustrade
-const PERCH_B = new THREE.Vector3(1.70, 4.44, 4.00);   // Pavilion entrance arch cap
+const PERCHES = [
+  new THREE.Vector3(1.48, 0.72, 8.60),   // 0: Garden foreground bollard lantern cap
+  new THREE.Vector3(-0.72, 1.15, -7.85), // 1: Terrace foreground balustrade
+  new THREE.Vector3(-0.88, 1.52, -16.80) // 2: Moonlit Sanctuary rose-vine arch
+];
 
 function createPawPrintTexture() {
   const s = 128;
@@ -152,8 +155,8 @@ function tintBirdToPearlescent(mesh, blend = 0.72, baseRgb = [0.98, 0.95, 0.89])
     vertexColors: Boolean(colAttr),
     color: colAttr ? '#FFFFFF' : new THREE.Color(baseRgb[0], baseRgb[1], baseRgb[2]),
     emissive: '#EDE0CA',
-    emissiveIntensity: 0.16,
-    roughness: 0.54,
+    emissiveIntensity: 0.26,
+    roughness: 0.50,
     metalness: 0.06
   });
   mesh.castShadow = true;
@@ -161,10 +164,10 @@ function tintBirdToPearlescent(mesh, blend = 0.72, baseRgb = [0.98, 0.95, 0.89])
 }
 
 /**
- * Stage C Living Companions:
- * - 4 sculpted koi fish with mottled scales, barbels, dorsal/pectoral/veil-tail fins & tap splash sparkles
- * - Real MIT morph-target Parrot.glb perched & tinted pearlescent Moon-White (heart-arc flight + music notes!)
- * - Real MIT morph-target Stork.glb soaring gracefully overhead under the Moon
+ * Stage C2 Living Companions:
+ * - 4 sculpted koi fish with mottled scales, barbels, dorsal/pectoral/veil-tail fins & lingering tap attraction
+ * - Real MIT morph-target Parrot.glb starting visibly in Garden (0), flying gracefully to Terrace (1) & Sanctuary rose arch (2)
+ * - Real MIT morph-target Stork.glb soaring across a scenic figure-8 over Moonlit Terrace & Sanctuary
  * - Glowing Golden Firefly guide orb + Golden Paw-Print trail leading from Cat to next secret!
  */
 export function createCompanions({ scene, interactive, preset, glowTex, sparkleTex, getGroundY }) {
@@ -261,15 +264,15 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
 
   /* --- 2. Real MIT Morph-Target Moon Bird (Parrot.glb) & Soaring Stork (Stork.glb) --- */
   const birdRoot = new THREE.Group();
-  birdRoot.position.copy(PERCH_A);
-  birdRoot.rotation.y = 0.45;
+  birdRoot.position.copy(PERCHES[0]);
+  birdRoot.rotation.y = -0.85;
   scene.add(birdRoot);
 
   const birdHit = new THREE.Mesh(
-    new THREE.SphereGeometry(0.32, 10, 8),
+    new THREE.SphereGeometry(0.46, 10, 8),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  birdHit.position.set(0, 0.12, 0);
+  birdHit.position.set(0, 0.18, 0);
   birdHit.userData = { interact: 'bird' };
   birdRoot.add(birdHit);
   interactive.push(birdHit);
@@ -289,9 +292,8 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
     box.getSize(size);
     box.getCenter(center);
     const span = Math.max(size.x, size.y, size.z, 0.001);
-    const scale = 0.44 / span;
+    const scale = 0.68 / span;
     model.scale.setScalar(scale);
-    // Align bottom center cleanly on balustrade perch
     model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
     birdRoot.add(model);
 
@@ -304,7 +306,7 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
     parrotLoaded = true;
   }).catch((err) => console.warn('Parrot.glb skipped:', err?.message || err));
 
-  // Soaring high-altitude pearlescent Moon Stork circling overhead
+  // Soaring pearlescent Moon Stork gliding in a scenic figure-8 across Moonlit sky
   const storkPivot = new THREE.Group();
   scene.add(storkPivot);
   let storkMixer = null;
@@ -313,7 +315,7 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
   loader.loadAsync('world-assets/models/bird/Stork.glb').then((gltf) => {
     const model = gltf.scene;
     model.traverse((o) => {
-      if (o.isMesh) tintBirdToPearlescent(o, 0.80, [0.95, 0.94, 0.98]);
+      if (o.isMesh) tintBirdToPearlescent(o, 0.80, [0.97, 0.95, 0.99]);
     });
     const box = new THREE.Box3().setFromObject(model);
     const size = new THREE.Vector3();
@@ -321,7 +323,7 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
     box.getSize(size);
     box.getCenter(center);
     const span = Math.max(size.x, size.z, 0.001);
-    const scale = 1.65 / span;
+    const scale = 2.2 / span;
     model.scale.setScalar(scale);
     model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
     storkPivot.add(model);
@@ -329,12 +331,12 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
     if (gltf.animations && gltf.animations.length > 0) {
       storkMixer = new THREE.AnimationMixer(model);
       storkMixer.clipAction(gltf.animations[0]).play();
-      storkMixer.timeScale = 0.92;
+      storkMixer.timeScale = 0.85;
     }
     storkLoaded = true;
   }).catch((err) => console.warn('Stork.glb skipped:', err?.message || err));
 
-  // 6 joyful rising musical notes spawned when the perched bird is tapped
+  // 6 joyful rising musical notes spawned when the perched bird is tapped or arrives
   const noteTex = createMusicNoteTexture();
   const birdNotes = [];
   for (let i = 0; i < 6; i++) {
@@ -346,7 +348,7 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
       depthWrite: false
     });
     const sp = new THREE.Sprite(mat);
-    sp.scale.set(0.14, 0.14, 1);
+    sp.scale.set(0.18, 0.18, 1);
     scene.add(sp);
     birdNotes.push({ sprite: sp, mat, age: 99, ox: 0, oy: 0, oz: 0, phase: i * 1.1 });
   }
@@ -355,14 +357,14 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
   const birdFlight = {
     active: false,
     t: 0,
-    dur: 2.55,
-    from: PERCH_A.clone(),
-    to: PERCH_B.clone()
+    dur: 4.2,
+    from: PERCHES[0].clone(),
+    to: PERCHES[1].clone()
   };
 
   /* --- 3. Guiding Golden Firefly (نجمة الدليل) --- */
   const guideGroup = new THREE.Group();
-  const guideTarget = new THREE.Vector3(-3.2, 0.58, 8.9);
+  const guideTarget = new THREE.Vector3(-1.85, 0.58, 8.55);
   guideGroup.position.copy(guideTarget);
 
   const guideCoreMat = new THREE.MeshStandardMaterial({
@@ -432,17 +434,17 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
       p.mesh.rotation.y = yaw;
       p.mesh.visible = true;
       p.age = 0;
-      p.delay = i * 0.16;
+      p.delay = i * 0.22;
       p.mat.opacity = 0;
     });
   }
 
   function spawnBirdNotes() {
     birdNotes.forEach((bn, i) => {
-      bn.ox = birdRoot.position.x + (Math.random() - 0.5) * 0.25;
-      bn.oy = birdRoot.position.y + 0.18;
-      bn.oz = birdRoot.position.z + (Math.random() - 0.5) * 0.25;
-      bn.age = -i * 0.14;
+      bn.ox = birdRoot.position.x + (Math.random() - 0.5) * 0.28;
+      bn.oy = birdRoot.position.y + 0.24;
+      bn.oz = birdRoot.position.z + (Math.random() - 0.5) * 0.28;
+      bn.age = -i * 0.22;
     });
   }
 
@@ -458,17 +460,30 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
       attractPos.x = POND_CENTER.x + (dx / d) * 1.28;
       attractPos.z = POND_CENTER.z + (dz / d) * 1.28;
     }
-    attractTimer = 3.8;
+    attractTimer = 6.5;
+  }
+
+  function flyBirdToPerch(perchIdx, instant = false) {
+    const idx = ((Number(perchIdx) || 0) % PERCHES.length + PERCHES.length) % PERCHES.length;
+    if (idx === birdPerch && !birdFlight.active && !instant) return;
+    birdPerch = idx;
+    if (instant) {
+      birdFlight.active = false;
+      birdRoot.position.copy(PERCHES[idx]);
+      if (parrotMixer) parrotMixer.timeScale = 0.08;
+      return;
+    }
+    birdFlight.from.copy(birdRoot.position);
+    birdFlight.to.copy(PERCHES[idx]);
+    birdFlight.t = 0;
+    birdFlight.active = true;
+    spawnBirdNotes();
   }
 
   function hopBird() {
     spawnBirdNotes();
     if (birdFlight.active) return;
-    birdFlight.from.copy(birdPerch === 0 ? PERCH_A : PERCH_B);
-    birdPerch = birdPerch === 0 ? 1 : 0;
-    birdFlight.to.copy(birdPerch === 0 ? PERCH_A : PERCH_B);
-    birdFlight.t = 0;
-    birdFlight.active = true;
+    flyBirdToPerch((birdPerch + 1) % PERCHES.length, false);
   }
 
   function setGuideTarget(vec3) {
@@ -484,14 +499,14 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
   }
 
   function update(elapsed, dt) {
-    // 1. Koi swimming (smooth ellipse + temporary ripple attraction + pectoral rowing)
+    // 1. Koi swimming (smooth ellipse + lingering fingertip ripple attraction + pectoral rowing)
     if (attractTimer > 0) attractTimer = Math.max(0, attractTimer - dt);
     koi.forEach((f, idx) => {
       const a = elapsed * f.speed * f.dir + f.angle;
       let tx = POND_CENTER.x + Math.cos(a) * f.rx;
       let tz = POND_CENTER.z + Math.sin(a * 0.92) * f.rz;
       if (attractTimer > 0 && attractPos && idx < 2) {
-        const pull = Math.min(1, attractTimer / 1.5) * 0.72;
+        const pull = Math.min(1, attractTimer / 1.8) * 0.72;
         tx = THREE.MathUtils.lerp(tx, attractPos.x + (idx === 0 ? 0.14 : -0.14), pull);
         tz = THREE.MathUtils.lerp(tz, attractPos.z + (idx === 0 ? 0.08 : -0.10), pull);
       }
@@ -504,21 +519,21 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
       if (dx * dx + dz * dz > 1e-7) {
         f.group.rotation.y = Math.atan2(dx, dz);
       }
-      const swishFreq = (attractTimer > 0 && idx < 2) ? 9.5 : 5.4;
+      const swishFreq = (attractTimer > 0 && idx < 2) ? 9.0 : 5.2;
       const sw = Math.sin(elapsed * swishFreq + f.phase);
       f.tailPivot.rotation.y = sw * 0.42;
       f.pL.rotation.z = -0.32 + sw * 0.16;
       f.pR.rotation.z = 0.32 - sw * 0.16;
     });
 
-    // 2. Real morph-target Parrot perched & flying heart-arc
+    // 2. Real morph-target Parrot perched & flying unhurried 4.2s heart-arc
     if (birdFlight.active) {
       birdFlight.t += dt / birdFlight.dur;
       const u = Math.min(1, birdFlight.t);
       const ease = u * u * (3 - 2 * u);
       _tmp.lerpVectors(birdFlight.from, birdFlight.to, ease);
-      _tmp.y += Math.sin(u * Math.PI) * 2.45;
-      _tmp.x += Math.sin(u * Math.PI * 2) * 0.85;
+      _tmp.y += Math.sin(u * Math.PI) * 2.6;
+      _tmp.x += Math.sin(u * Math.PI * 2) * 0.9;
       birdRoot.position.copy(_tmp);
       const dx = birdFlight.to.x - birdFlight.from.x;
       const dz = birdFlight.to.z - birdFlight.from.z;
@@ -528,57 +543,57 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
         birdFlight.active = false;
         birdRoot.position.copy(birdFlight.to);
         if (parrotMixer) parrotMixer.timeScale = 0.08;
+        spawnBirdNotes();
       }
     } else {
-      birdRoot.rotation.y = (birdPerch === 0 ? 0.38 : -2.65) + Math.sin(elapsed * 0.8) * 0.24;
-      birdRoot.position.y = (birdPerch === 0 ? PERCH_A.y : PERCH_B.y) + Math.sin(elapsed * 2.2) * 0.008;
+      const baseYaw = birdPerch === 0 ? -0.85 : birdPerch === 1 ? 0.45 : 0.72;
+      birdRoot.rotation.y = baseYaw + Math.sin(elapsed * 0.75) * 0.24;
+      birdRoot.position.y = PERCHES[birdPerch].y + Math.sin(elapsed * 2.1) * 0.010;
       if (parrotMixer) parrotMixer.timeScale = 0.08;
     }
     if (parrotMixer) parrotMixer.update(dt);
 
-    // 3. Soaring high-altitude Moon Stork
+    // 3. Soaring pearlescent Moon Stork figure-8 across moonlit sky
     if (storkLoaded) {
-      const sa = elapsed * 0.16;
-      const rx = 13.5, rz = 12.2;
-      const sx = Math.cos(sa) * rx;
-      const sz = -4.0 + Math.sin(sa) * rz;
-      const sy = 8.4 + Math.sin(sa * 2.0) * 0.72;
+      const sa = elapsed * 0.22;
+      const sx = Math.sin(sa) * 9.0;
+      const sz = -19.0 + Math.sin(sa * 2.0) * 4.0;
+      const sy = 6.0 + Math.cos(sa * 1.5) * 0.8;
       storkPivot.position.set(sx, sy, sz);
-      // Tangent heading along ellipse
-      const vx = -Math.sin(sa) * rx;
-      const vz = Math.cos(sa) * rz;
+      const vx = Math.cos(sa) * 9.0;
+      const vz = Math.cos(sa * 2.0) * 8.0;
       storkPivot.rotation.y = Math.atan2(vx, vz);
-      storkPivot.rotation.z = 0.12;
+      storkPivot.rotation.z = Math.cos(sa * 2.0) * 0.14;
       if (storkMixer) storkMixer.update(dt);
     }
 
-    // 4. Bird rising music notes
+    // 4. Bird rising music notes (unhurried 3.8s linger)
     birdNotes.forEach((bn) => {
-      if (bn.age < 2.2) {
+      if (bn.age < 3.8) {
         bn.age += dt;
         if (bn.age > 0) {
-          const f = bn.age / 2.2;
+          const f = bn.age / 3.8;
           bn.sprite.position.set(
-            bn.ox + Math.sin(elapsed * 3.0 + bn.phase) * 0.18 * f,
-            bn.oy + f * 0.95,
-            bn.oz + Math.cos(elapsed * 2.4 + bn.phase) * 0.12 * f
+            bn.ox + Math.sin(elapsed * 2.4 + bn.phase) * 0.22 * f,
+            bn.oy + f * 1.15,
+            bn.oz + Math.cos(elapsed * 2.0 + bn.phase) * 0.14 * f
           );
-          bn.mat.opacity = Math.sin(f * Math.PI) * 0.92;
+          bn.mat.opacity = Math.sin(f * Math.PI) * 0.94;
         }
       } else {
         bn.mat.opacity = 0;
       }
     });
 
-    // 5. Golden paw-print trail fade
+    // 5. Golden paw-print trail fade (unhurried 6.2s)
     pawPrints.forEach((p) => {
-      if (p.age < 4.8) {
+      if (p.age < 6.2) {
         p.age += dt;
         const local = p.age - p.delay;
         if (local < 0) {
           p.mat.opacity = 0;
-        } else if (local < 3.6) {
-          const f = local / 3.6;
+        } else if (local < 4.4) {
+          const f = local / 4.4;
           p.mat.opacity = Math.sin(Math.min(1, f * 3.2) * Math.PI * 0.5) * Math.max(0, 1 - f) * 0.88;
         } else {
           p.mat.opacity = 0;
@@ -613,6 +628,7 @@ export function createCompanions({ scene, interactive, preset, glowTex, sparkleT
     setPreset,
     attractKoiToPondPoint,
     hopBird,
+    flyBirdToPerch,
     showPawTrail,
     setGuideTarget,
     getBirdPosition: () => birdRoot.position.clone(),

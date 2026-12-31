@@ -385,13 +385,16 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
 
   let state = 'SIT';
   let arriveState = 'SIT';
+  let mood = 'curious';
+  let affection = 35;
   let stateTime = 0;
   let clock = 0;
   let phase = 0;
   let walking = false;
   const walkGoal = new THREE.Vector3().copy(catRoot.position);
   let lookAtPoint = new THREE.Vector3(0.95, 2.25, 13.9);
-  const walkSpeed = 1.75;
+  const baseWalkSpeed = 1.75;
+  let curWalkSpeed = baseWalkSpeed;
   let nextBlinkAt = 2.6 + Math.random() * 2.2;
   let blinkProg = -1;
   let nextTwitchAt = 3.4 + Math.random() * 3.0;
@@ -402,6 +405,48 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   let curEyeClose = 0;
   let curHappy = 0;
   let curGrumpy = 0;
+
+  // Interactive Golden-Rose Star-Orb Toy (visible only during play, zero extra PointLight)
+  const toyGroup = new THREE.Group();
+  toyGroup.visible = false;
+  const toyMat = new THREE.MeshStandardMaterial({
+    color: '#FFE5AD',
+    emissive: '#F8A9B8',
+    emissiveIntensity: 1.45,
+    roughness: 0.22,
+    metalness: 0.4
+  });
+  const toyOrb = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), toyMat);
+  const toyHaloMat = new THREE.SpriteMaterial({
+    map: heartTex,
+    color: '#FFE4AE',
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const toyHalo = new THREE.Sprite(toyHaloMat);
+  toyHalo.scale.set(0.24, 0.24, 1);
+  toyGroup.add(toyOrb, toyHalo);
+  scene.add(toyGroup);
+  const toyState = {
+    active: false,
+    phase: 'idle', // 'toss' | 'rest'
+    t: 0,
+    dur: 0.72,
+    from: new THREE.Vector3(),
+    to: new THREE.Vector3()
+  };
+
+  function addAffection(delta = 0) {
+    affection = clamp(affection + delta, 0, 100);
+    return affection;
+  }
+
+  function setMood(nextMood) {
+    mood = nextMood || 'curious';
+    return mood;
+  }
 
   const jumpArc = { active: false, t: 0, dur: 0.62 };
   const w = { walk: 0, sit: 1, pet: 0, meow: 0, wind: 0, dance: 0, stretch: 0, groom: 0, jump: 0, eat: 0, sleep: 0 };
@@ -654,16 +699,22 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   function setState(nextState) {
     state = nextState;
     stateTime = 0;
-    if (nextState === 'PETTING') { audio.playPurr(2200); spawnHearts(5); }
+    if (nextState === 'PETTING') {
+      mood = 'affectionate';
+      addAffection(6);
+      audio.playPurr(2800);
+      spawnHearts(5);
+    }
     if (nextState === 'MEOW') audio.playMeow();
     if (nextState === 'JUMP') { jumpArc.active = true; jumpArc.t = 0; spawnHearts(4); }
-    if (nextState === 'DANCE') spawnHearts(6);
+    if (nextState === 'DANCE') { mood = 'joyful'; spawnHearts(6); }
   }
 
-  function walkTo(vec3, nextArriveState = 'SIT', nextLookAt = null) {
+  function walkTo(vec3, nextArriveState = 'SIT', nextLookAt = null, speed = baseWalkSpeed) {
     if (!vec3) return;
     walkGoal.copy(vec3);
     arriveState = nextArriveState;
+    curWalkSpeed = speed;
     if (nextLookAt) lookAtPoint.copy(nextLookAt);
     walking = true;
     state = 'WALK';
@@ -672,6 +723,7 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
 
   function guideTo(anchorVec, nextLookAt = null) {
     if (!anchorVec) return;
+    mood = 'curious';
     audio.playMeow();
     jumpArc.active = true;
     jumpArc.t = 0;
@@ -681,16 +733,76 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
 
   function pet() {
     walking = false;
+    toyState.active = false;
+    toyGroup.visible = false;
     setState('PETTING');
+  }
+
+  function playWithStarToy(targetPos = null) {
+    mood = 'playful';
+    addAffection(7);
+    const origin = catRoot.position.clone();
+    const gy0 = getGroundY ? getGroundY(origin.x, origin.z) : origin.y;
+    origin.y = gy0 + 0.14;
+    let dest;
+    if (targetPos) {
+      dest = targetPos.clone();
+    } else {
+      const ang = catRoot.rotation.y + (Math.random() - 0.5) * 1.1;
+      const dist = 1.15 + Math.random() * 0.45;
+      dest = new THREE.Vector3(
+        clamp(origin.x + Math.sin(ang) * dist, -4.1, 4.1),
+        0,
+        clamp(origin.z + Math.cos(ang) * dist, -14.8, 11.4)
+      );
+    }
+    dest.y = (getGroundY ? getGroundY(dest.x, dest.z) : 0) + 0.06;
+
+    toyState.active = true;
+    toyState.phase = 'toss';
+    toyState.t = 0;
+    toyState.from.copy(origin);
+    toyState.to.copy(dest);
+    toyGroup.position.copy(origin);
+    toyGroup.visible = true;
+
+    audio.playMeow();
+    jumpArc.active = true;
+    jumpArc.t = 0;
+    spawnHearts(4);
+    walkTo(dest, 'DANCE', dest, 1.35);
+    return dest;
+  }
+
+  function feedTreat() {
+    walking = false;
+    toyState.active = false;
+    toyGroup.visible = false;
+    mood = 'affectionate';
+    addAffection(8);
+    audio.playPurr(3000);
+    spawnHearts(6);
+    setState('EAT');
+  }
+
+  function cozyRest(anchorVec, nextLookAt = null) {
+    mood = 'cozy';
+    toyState.active = false;
+    toyGroup.visible = false;
+    if (anchorVec) walkTo(anchorVec, 'SLEEP', nextLookAt, 1.25);
+    else setState('SLEEP');
   }
 
   function reactToWind() {
     walking = false;
+    mood = 'awed';
     setState('WIND_BLOWN');
   }
 
   function celebrate() {
     walking = false;
+    mood = 'joyful';
+    addAffection(5);
     setState('DANCE');
   }
 
@@ -701,17 +813,17 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   function update(dt) {
     // Update floating hearts even if cat finishes loading slightly after frame 0
     hearts.forEach((h) => {
-      if (h.age < 2.2) {
+      if (h.age < 2.8) {
         h.age += dt;
         if (h.age > 0) {
-          const f = h.age / 2.2;
+          const f = h.age / 2.8;
           h.sprite.position.set(
-            h.ox + h.vx * f + Math.sin(clock * 3.4 + h.phase) * 0.08 * f,
-            h.oy + f * 0.72,
-            h.oz + Math.cos(clock * 2.5 + h.phase) * 0.06 * f
+            h.ox + h.vx * f + Math.sin(clock * 3.0 + h.phase) * 0.08 * f,
+            h.oy + f * 0.85,
+            h.oz + Math.cos(clock * 2.2 + h.phase) * 0.06 * f
           );
-          h.mat.opacity = Math.sin(f * Math.PI) * 0.92;
-          const sc = 0.09 + Math.sin(f * Math.PI) * 0.045;
+          h.mat.opacity = Math.sin(f * Math.PI) * 0.94;
+          const sc = 0.095 + Math.sin(f * Math.PI) * 0.05;
           h.sprite.scale.set(sc, sc, 1);
         }
       } else {
@@ -719,19 +831,37 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
       }
     });
 
+    // Update bouncing golden-rose star-orb toy
+    if (toyState.active) {
+      if (toyState.phase === 'toss') {
+        toyState.t += dt / toyState.dur;
+        const u = Math.min(1, toyState.t);
+        toyGroup.position.lerpVectors(toyState.from, toyState.to, u);
+        toyGroup.position.y += Math.abs(Math.sin(u * Math.PI * 1.5)) * 0.42 * (1 - u * 0.35);
+        toyOrb.rotation.y += dt * 5.0;
+        if (u >= 1) {
+          toyState.phase = 'rest';
+          toyGroup.position.copy(toyState.to);
+        }
+      } else {
+        toyGroup.position.y = toyState.to.y + Math.sin(clock * 6.0) * 0.025;
+        toyOrb.rotation.y += dt * 3.0;
+      }
+    }
+
     if (!loaded) return;
     clock += dt;
     stateTime += dt;
 
-    // Timed behavior transitions
-    if (state === 'PETTING' && stateTime > 2.4) setState('SIT');
-    if (state === 'MEOW' && stateTime > 1.35) setState('SIT');
-    if (state === 'WIND_BLOWN' && stateTime > 1.65) setState('DANCE');
-    if (state === 'DANCE' && stateTime > 3.2) setState('SIT');
-    if (state === 'STRETCH' && stateTime > 3.8) setState('SIT');
-    if (state === 'GROOM' && stateTime > 3.2) setState('SIT');
-    if (state === 'EAT' && stateTime > 4.2) setState('SIT');
-    if (state === 'SLEEP' && stateTime > 7.5) setState('STRETCH');
+    // Timed behavior transitions (unhurried)
+    if (state === 'PETTING' && stateTime > 3.6) setState('SIT');
+    if (state === 'MEOW' && stateTime > 2.0) setState('SIT');
+    if (state === 'WIND_BLOWN' && stateTime > 2.0) setState('DANCE');
+    if (state === 'DANCE' && stateTime > 4.2) setState('SIT');
+    if (state === 'STRETCH' && stateTime > 4.4) setState('SIT');
+    if (state === 'GROOM' && stateTime > 3.8) setState('SIT');
+    if (state === 'EAT' && stateTime > 5.0) setState('SIT');
+    if (state === 'SLEEP' && stateTime > 9.5) setState('STRETCH');
 
     // Autonomous cute idle charm every 11-18s while sitting calmly
     if (!walking && state === 'SIT' && clock >= nextIdleCharmAt) {
@@ -756,17 +886,24 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
       const dx = walkGoal.x - catRoot.position.x;
       const dz = walkGoal.z - catRoot.position.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 0.06) {
+      if (dist > 0.08) {
         isMoving = true;
         const tYaw = Math.atan2(dx, dz);
         const diff = Math.atan2(Math.sin(tYaw - catRoot.rotation.y), Math.cos(tYaw - catRoot.rotation.y));
         catRoot.rotation.y += diff * (1 - Math.exp(-7.5 * dt));
-        const step = Math.min(dist, walkSpeed * dt);
+        const step = Math.min(dist, curWalkSpeed * dt);
         catRoot.position.x += (dx / dist) * step;
         catRoot.position.z += (dz / dist) * step;
         phase += step / (0.21 * MODEL_SCALE / 0.72);
       } else {
         walking = false;
+        if (toyState.active) {
+          toyState.active = false;
+          toyGroup.visible = false;
+          jumpArc.active = true;
+          jumpArc.t = 0;
+          spawnHearts(6);
+        }
         setState(arriveState);
       }
     } else if (lookAtPoint && state !== 'SLEEP') {
@@ -915,7 +1052,6 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
         target.z += w.sit * 0.08 + w.sleep * 0.10;
       } else {
         target.z -= w.sit * 0.045;
-        // Stretch extends front paws forward; Groom lifts right paw near cheek
         if (w.stretch > 0.02) {
           target.z += strBow * 0.16;
           target.y -= strBow * 0.015;
@@ -974,6 +1110,13 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     walkTo,
     guideTo,
     pet,
+    playWithStarToy,
+    feedTreat,
+    cozyRest,
+    setMood,
+    getMood: () => mood,
+    getAffection: () => affection,
+    addAffection,
     celebrate,
     spawnHearts,
     reactToWind,
@@ -985,6 +1128,8 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     getDebugInfo: () => ({
       loaded,
       state,
+      mood,
+      affection,
       walking,
       scale: MODEL_SCALE,
       boneCount: bonesByName.size,

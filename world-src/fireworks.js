@@ -86,12 +86,14 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
   flashLight.position.set(0, 7.8, -17.5);
   root.add(flashLight);
 
-  // Build 4 regular bursts + 1 hero "نبأ" burst
+  // Build 4 opening shells + 2 flanking golden shells + 1 hero "نبأ" burst (~21.8s symphony)
   const BURST_SPECS = [
-    { launchAt: 0.0, flightDur: 1.05, from: [-4.4, 0.8, -16.8], apex: [-4.2, 7.2, -18.4], count: 140, color: PALETTE[0], color2: PALETTE[2] },
-    { launchAt: 0.85, flightDur: 1.05, from: [4.2, 0.8, -16.6], apex: [4.0, 7.6, -18.2], count: 140, color: PALETTE[1], color2: PALETTE[2] },
-    { launchAt: 1.75, flightDur: 1.00, from: [-2.2, 0.8, -17.2], apex: [-2.4, 9.2, -19.0], count: 140, color: PALETTE[4], color2: PALETTE[0] },
-    { launchAt: 2.55, flightDur: 0.95, from: [2.8, 0.8, -17.0], apex: [2.9, 8.8, -18.6], count: 140, color: PALETTE[3], color2: PALETTE[1] }
+    { launchAt: 0.0, flightDur: 1.35, from: [-4.4, 0.8, -16.8], apex: [-4.2, 7.2, -18.4], count: 140, color: PALETTE[0], color2: PALETTE[2] },
+    { launchAt: 1.5, flightDur: 1.35, from: [4.2, 0.8, -16.6], apex: [4.0, 7.6, -18.2], count: 140, color: PALETTE[1], color2: PALETTE[2] },
+    { launchAt: 3.1, flightDur: 1.30, from: [-2.2, 0.8, -17.2], apex: [-2.4, 9.2, -19.0], count: 140, color: PALETTE[4], color2: PALETTE[0] },
+    { launchAt: 4.7, flightDur: 1.25, from: [2.8, 0.8, -17.0], apex: [2.9, 8.8, -18.6], count: 140, color: PALETTE[3], color2: PALETTE[1] },
+    { launchAt: 8.4, flightDur: 1.30, from: [-5.6, 0.8, -17.0], apex: [-5.4, 8.2, -18.5], count: 130, color: PALETTE[0], color2: PALETTE[1] },
+    { launchAt: 11.4, flightDur: 1.30, from: [5.6, 0.8, -17.0], apex: [5.4, 8.4, -18.5], count: 130, color: PALETTE[0], color2: PALETTE[2] }
   ];
 
   const bursts = BURST_SPECS.map((spec) => {
@@ -156,8 +158,8 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
 
   // Hero "نبأ" calligraphy firework
   const HERO_ORIGIN = [0, 7.8, -18.2];
-  const HERO_LAUNCH_AT = 2.6;
-  const HERO_FLIGHT_DUR = 1.15;
+  const HERO_LAUNCH_AT = 5.6;
+  const HERO_FLIGHT_DUR = 1.6;
   const HERO_BURST_AT = HERO_LAUNCH_AT + HERO_FLIGHT_DUR;
   const nameTargets = sampleArabicNamePoints('نبأ', 7.0, 3.6, 460);
   const nameCount = nameTargets.length;
@@ -272,7 +274,7 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
     lastT = t;
     let peakFlash = 0;
 
-    // Regular celebratory shells
+    // Regular celebratory shells (unhurried 4.2s graceful droop)
     bursts.forEach((b) => {
       const sp = b.spec;
       const local = t - sp.launchAt;
@@ -284,9 +286,6 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
       if (local < sp.flightDur) {
         const u = local / sp.flightDur;
         const ease = 1 - Math.pow(Math.max(0, 1 - u), 1.8);
-        const rx = THREE.MathUtils.lerp(sp.from[0], sp.apex[0], u);
-        const ry = THREE.MathUtils.lerp(sp.from[1], sp.apex[1], ease);
-        const rz = THREE.MathUtils.lerp(sp.from[2], sp.apex[2], u);
         const rArr = b.rocketGeo.attributes.position.array;
         for (let k = 0; k < 22; k++) {
           const lag = k * 0.018;
@@ -309,31 +308,30 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
         if (onBurstAudio) onBurstAudio(false);
       }
       const age = local - sp.flightDur;
-      if (age < 2.6) {
-        const drag = 1 - Math.exp(-age * 1.45);
+      if (age < 4.2) {
+        const drag = 1 - Math.exp(-age * 1.15);
         const pArr = b.geo.attributes.position.array;
         for (let i = 0; i < sp.count; i++) {
           const v = b.vel[i];
-          pArr[i * 3] = sp.apex[0] + v[0] * drag * 0.92;
-          pArr[i * 3 + 1] = sp.apex[1] + v[1] * drag * 0.92 - age * age * 0.42;
-          pArr[i * 3 + 2] = sp.apex[2] + v[2] * drag * 0.92;
+          pArr[i * 3] = sp.apex[0] + v[0] * drag * 0.96;
+          pArr[i * 3 + 1] = sp.apex[1] + v[1] * drag * 0.96 - age * age * 0.24;
+          pArr[i * 3 + 2] = sp.apex[2] + v[2] * drag * 0.96;
         }
         b.geo.attributes.position.needsUpdate = true;
-        const fade = Math.max(0, 1 - age / 2.6);
-        const twinkle = 0.82 + 0.18 * Math.sin(elapsed * 18 + sp.launchAt * 7);
+        const fade = Math.max(0, 1 - age / 4.2);
+        const twinkle = 0.84 + 0.16 * Math.sin(elapsed * 14 + sp.launchAt * 7);
         b.mat.opacity = fade * fade * 0.95 * twinkle;
-        if (age < 0.45) peakFlash = Math.max(peakFlash, (1 - age / 0.45) * 3.4);
+        if (age < 0.55) peakFlash = Math.max(peakFlash, (1 - age / 0.55) * 3.0);
       } else {
         b.mat.opacity = 0;
       }
     });
 
-    // Hero "نبأ" Calligraphy Firework
+    // Hero "نبأ" Calligraphy Firework (~21.8s total with 10s glowing hold!)
     const hLocal = t - HERO_LAUNCH_AT;
     if (hLocal >= 0 && hLocal < HERO_FLIGHT_DUR) {
       currentPhase = 'hero_launch';
       const u = hLocal / HERO_FLIGHT_DUR;
-      const ease = 1 - Math.pow(Math.max(0, 1 - u), 1.85);
       const rArr = heroRocketGeo.attributes.position.array;
       for (let k = 0; k < 26; k++) {
         const lu = Math.max(0, u - k * 0.015);
@@ -353,49 +351,49 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
         if (onBurstAudio) onBurstAudio(true);
       }
       const age = t - HERO_BURST_AT;
-      if (age >= 0.55 && !nameFormedFired) {
+      if (age >= 0.75 && !nameFormedFired) {
         nameFormedFired = true;
         if (onNameFormed) onNameFormed();
       }
-      if (age < 0.55) peakFlash = Math.max(peakFlash, (1 - age / 0.55) * 4.2);
+      if (age < 0.70) peakFlash = Math.max(peakFlash, (1 - age / 0.70) * 3.8);
 
       const hArr = heroGeo.attributes.position.array;
       const haloArr = haloGeo.attributes.position.array;
 
-      if (age < 9.4) {
-        if (age < 0.95) currentPhase = 'hero_forming';
-        else if (age < 6.8) currentPhase = 'hero_holding';
+      if (age < 14.6) {
+        if (age < 1.4) currentPhase = 'hero_forming';
+        else if (age < 11.4) currentPhase = 'hero_holding';
         else currentPhase = 'hero_cascading';
 
-        const formEase = 1 - Math.pow(Math.max(0, 1 - Math.min(1, age / 0.95)), 3.0);
-        const fallT = Math.max(0, age - 6.8);
-        const fade = age < 6.8 ? 1.0 : Math.max(0, 1 - fallT / 2.6);
+        const formEase = 1 - Math.pow(Math.max(0, 1 - Math.min(1, age / 1.4)), 3.0);
+        const fallT = Math.max(0, age - 11.4);
+        const fade = age < 11.4 ? 1.0 : Math.max(0, 1 - fallT / 3.2);
 
         for (let i = 0; i < nameCount; i++) {
           const tgt = nameTargets[i];
           const sd = heroSeeds[i];
-          const breathe = 1 + Math.sin(elapsed * 2.2 + sd * 6.28) * 0.015;
-          const shimmerY = Math.sin(elapsed * 3.1 + sd * 12.0) * 0.045;
-          const dropY = fallT * fallT * (0.42 + sd * 0.55);
-          const driftX = fallT * Math.sin(sd * 20.0 + elapsed * 1.4) * 0.35;
+          const breathe = 1 + Math.sin(elapsed * 2.0 + sd * 6.28) * 0.016;
+          const shimmerY = Math.sin(elapsed * 2.8 + sd * 12.0) * 0.045;
+          const dropY = fallT * fallT * (0.36 + sd * 0.45);
+          const driftX = fallT * Math.sin(sd * 20.0 + elapsed * 1.2) * 0.35;
 
           hArr[i * 3] = HERO_ORIGIN[0] + tgt[0] * formEase * breathe + driftX;
           hArr[i * 3 + 1] = HERO_ORIGIN[1] + tgt[1] * formEase * breathe + shimmerY - dropY;
           hArr[i * 3 + 2] = HERO_ORIGIN[2] + tgt[2] * formEase;
         }
         heroGeo.attributes.position.needsUpdate = true;
-        heroMat.opacity = Math.min(1, age * 4.5) * fade * (0.88 + 0.12 * Math.sin(elapsed * 12.0));
+        heroMat.opacity = Math.min(1, age * 3.2) * fade * (0.88 + 0.12 * Math.sin(elapsed * 10.0));
 
         // Soft outer ring halo sparks around the name
-        const hDrag = 1 - Math.exp(-age * 1.15);
+        const hDrag = 1 - Math.exp(-age * 0.85);
         for (let i = 0; i < haloSparkCount; i++) {
           const v = haloVel[i];
           haloArr[i * 3] = HERO_ORIGIN[0] + v[0] * hDrag;
-          haloArr[i * 3 + 1] = HERO_ORIGIN[1] + v[1] * hDrag - age * age * 0.12;
+          haloArr[i * 3 + 1] = HERO_ORIGIN[1] + v[1] * hDrag - age * age * 0.06;
           haloArr[i * 3 + 2] = HERO_ORIGIN[2] + v[2] * hDrag;
         }
         haloGeo.attributes.position.needsUpdate = true;
-        haloMat.opacity = Math.max(0, 1 - age / 3.2) * 0.72;
+        haloMat.opacity = Math.max(0, 1 - age / 4.8) * 0.72;
       } else {
         heroMat.opacity = 0;
         haloMat.opacity = 0;
@@ -407,7 +405,7 @@ export function createFireworks({ scene, glowTex, sparkleTex, onBurstAudio, onNa
     flashLight.intensity = peakFlash;
   }
 
-  function debugSeek(sec = 5.0) {
+  function debugSeek(sec = 9.6) {
     resetVisibility();
     active = true;
     startMs = performance.now() - Math.max(0, Number(sec) || 0) * 1000;

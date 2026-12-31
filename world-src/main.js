@@ -19,23 +19,27 @@ import { createWorldUI } from './ui.js';
 import {
   MAIN_LETTER,
   JAR_NOTES,
-  BALLOON_NOTE,
+  LOTUS_NOTES,
+  BALLOON_NOTES,
+  SHOOTING_STAR_WISHES,
+  BUTTERFLY_WHISPERS,
+  CAT_MOOD_LINES,
   DEFAULT_WISH,
   MELODY_NAMES,
   TREASURE_SECRETS,
   UI_TEXT
 } from './messages.js';
 
-// 6 Named Stations with verified tight zero-dizziness mobile framing
+// 7 Named Stations with verified tight zero-dizziness mobile framing
 const VISTAS = [
   {
-    // 0: الحديقة (Garden entrance, cat, path, pavilion glow)
+    // 0: الحديقة (Garden entrance, cat, bird on lantern cap, path, pavilion glow)
     portrait: { pos: [0.65, 2.05, 12.2], target: [0.0, 1.35, 6.2] },
     landscape: { pos: [0.75, 2.05, 11.4], target: [0.0, 1.35, 6.0] },
     limits: { minDist: 2.8, maxDist: 9.2, minAz: -0.78, maxAz: 0.78, minPol: 0.62, maxPol: 1.52 }
   },
   {
-    // 1: البركة (Pond, sculpted lotuses & koi dead center!)
+    // 1: البركة (Pond, 3 distinct sculpted lotuses & koi dead center!)
     portrait: { pos: [-1.15, 2.68, 11.45], target: [-3.35, 0.08, 8.90] },
     landscape: { pos: [-1.55, 2.15, 11.4], target: [-3.1, 0.20, 8.8] },
     limits: { minDist: 2.0, maxDist: 6.8, minAz: -1.15, maxAz: 1.15, minPol: 0.42, maxPol: 1.40 }
@@ -63,9 +67,16 @@ const VISTAS = [
     portrait: { pos: [0.05, 1.82, -4.18], target: [0.55, 2.38, -16.0] },
     landscape: { pos: [0.05, 1.85, -4.35], target: [0.55, 2.38, -16.0] },
     limits: { minDist: 5.5, maxDist: 18.5, minAz: -0.68, maxAz: 0.68, minPol: 0.55, maxPol: 2.24 }
+  },
+  {
+    // 6: الجلسة (Moonlit Tulip & Rose Sanctuary, cat, Moon Bird on arch, Moon, star-map & meteors)
+    portrait: { pos: [-0.15, 1.85, -8.45], target: [1.05, 2.75, -21.0] },
+    landscape: { pos: [-0.15, 1.78, -8.55], target: [1.05, 2.60, -21.0] },
+    limits: { minDist: 4.5, maxDist: 17.5, minAz: -1.15, maxAz: 1.15, minPol: 0.45, maxPol: 2.18 }
   }
 ];
 
+const ARRIVAL_START = { pos: [2.4, 6.8, 19.2], target: [0.0, 2.0, 3.8] };
 const GIFT_MACRO = { pos: [0.95, 1.62, 0.62], target: [1.02, 1.24, -0.24] };
 const STARMAP_SKY = { pos: [0.10, 2.05, -4.5], target: [4.0, 9.6, -18.0] };
 const FIREWORKS_POSE = { pos: [0.0, 2.05, -4.4], target: [0.0, 6.2, -16.0] };
@@ -87,9 +98,13 @@ function getVistaPose(index, aspect) {
   return aspect < 0.75 ? v.portrait : v.landscape;
 }
 
+function pickLine(arr, seed = 0) {
+  if (!Array.isArray(arr) || arr.length === 0) return '';
+  return arr[Math.abs(seed) % arr.length];
+}
+
 async function init() {
   const canvas = document.getElementById('world-canvas');
-  const loadingVeil = document.getElementById('loading-veil');
   const contextLostBtn = document.getElementById('context-lost-btn');
   const audioBtn = document.getElementById('btn-audio');
   const contextBtn = document.getElementById('btn-context');
@@ -105,7 +120,7 @@ async function init() {
   const w0 = Math.max(1, window.innerWidth);
   const h0 = Math.max(1, window.innerHeight);
   const aspect0 = w0 / h0;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, w0 < 900 ? 1.75 : 2);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -157,7 +172,7 @@ async function init() {
 
   const renderTarget = new THREE.WebGLRenderTarget(w0, h0, {
     type: THREE.HalfFloatType,
-    samples: renderer.capabilities.isWebGL2 ? 2 : 0
+    samples: (renderer.capabilities.isWebGL2 && dpr < 1.5) ? 2 : 0
   });
   const composer = new EffectComposer(renderer, renderTarget);
   composer.setPixelRatio(dpr);
@@ -169,15 +184,19 @@ async function init() {
 
   let hdrLoaded = false;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const pbr = await loadPBRMaps(maxAniso);
-  const world = buildWorld({ scene, pbr, initialPresetId: 'orangery' });
+  // Frame 0 instant build: PBR maps load asynchronously without blocking entry
+  const world = buildWorld({ scene, pbr: null, initialPresetId: 'orangery' });
   world.setPixelRatioUniform(dpr);
+  loadPBRMaps(maxAniso).then((pbr) => {
+    world.applyPBRMaps(pbr);
+  }).catch(() => {});
 
   const decor = loadWorldDecor({
     scene,
     preset: PRESETS.orangery,
     createHeroTulipBouquet: world.createHeroTulipBouquet,
-    maxAnisotropy: maxAniso
+    maxAnisotropy: maxAniso,
+    autoStart: false
   });
   const cat = createSharedCat({
     scene,
@@ -195,6 +214,9 @@ async function init() {
     sparkleTex: world.sparkleTex,
     getGroundY: world.getGroundY
   });
+  // Seat Moon Bird visibly on Garden bollard lantern cap on arrival
+  companions.flyBirdToPerch(0, true);
+
   const rituals = createRituals({
     scene,
     interactive: world.interactive,
@@ -215,22 +237,25 @@ async function init() {
     rituals.syncConsoleAnchor(decor.consoleTopAnchor);
   });
 
-  const hdrLoader = new HDRLoader();
-  hdrLoader.load(
-    'world-assets/aarfontein_night_1k.hdr',
-    (hdrTex) => {
-      hdrTex.mapping = THREE.EquirectangularReflectionMapping;
-      scene.environment = hdrTex;
-      scene.environmentIntensity = 0.34;
-      if (fallbackRT) {
-        fallbackRT.dispose();
-        fallbackRT = null;
-      }
-      hdrLoaded = true;
-    },
-    undefined,
-    () => {}
-  );
+  function startDeferredAssets() {
+    decor.startLoading();
+    const hdrLoader = new HDRLoader();
+    hdrLoader.load(
+      'world-assets/aarfontein_night_1k.hdr',
+      (hdrTex) => {
+        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+        scene.environment = hdrTex;
+        scene.environmentIntensity = 0.34;
+        if (fallbackRT) {
+          fallbackRT.dispose();
+          fallbackRT = null;
+        }
+        hdrLoaded = true;
+      },
+      undefined,
+      () => {}
+    );
+  }
 
   // State & camera choreography
   let currentVista = 0;
@@ -241,8 +266,26 @@ async function init() {
   let starMapTimer = 0;
   let lightSwellTimer = 0;
   let fireworksEndTimer = 0;
+  let petCount = 0;
+  let playCount = 0;
+  let treatCount = 0;
+  let heartCount = 0;
+  let bfWhisperIdx = 0;
+  let meteorWishIdx = 0;
+  let meteorSummonCount = 0;
+  const foundLotuses = new Set();
   const discovered = new Set();
   const secretById = new Map(TREASURE_SECRETS.map((s) => [s.id, s]));
+
+  const arrivalSwoop = {
+    active: false,
+    startMs: 0,
+    dur: 4000,
+    fromPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    toTarget: new THREE.Vector3()
+  };
 
   const glidePos = new THREE.Vector3().copy(camera.position);
   const glideTarget = new THREE.Vector3().copy(controls.target);
@@ -289,6 +332,25 @@ async function init() {
     }
   }
 
+  function startArrivalSwoop() {
+    glideActive = false;
+    applyVistaLimits(0, true);
+    const dest = getVistaPose(0, camera.aspect);
+    arrivalSwoop.fromPos.set(...ARRIVAL_START.pos);
+    arrivalSwoop.fromTarget.set(...ARRIVAL_START.target);
+    arrivalSwoop.toPos.set(...dest.pos);
+    arrivalSwoop.toTarget.set(...dest.target);
+    arrivalSwoop.startMs = performance.now();
+    arrivalSwoop.active = true;
+    camera.position.copy(arrivalSwoop.fromPos);
+    controls.target.copy(arrivalSwoop.fromTarget);
+    controls.update();
+  }
+
+  function syncCatMoodUI() {
+    if (ui) ui.updateCatMood(cat.getMood(), cat.getAffection());
+  }
+
   function getNextSecret() {
     return TREASURE_SECRETS.find((s) => !discovered.has(s.id)) || null;
   }
@@ -307,6 +369,31 @@ async function init() {
       syncGuideFirefly();
     }
     return isNew;
+  }
+
+  function openLotusNote(idx = 0) {
+    const i = ((Number(idx) || 0) % LOTUS_NOTES.length + LOTUS_NOTES.length) % LOTUS_NOTES.length;
+    const note = LOTUS_NOTES[i];
+    world.markLotusOpened(i);
+    foundLotuses.add(i);
+    unlockSecret('lotus');
+    audio.playChime(659.25 + i * 75);
+    cat.setMood('affectionate');
+    cat.addAffection(4);
+    syncCatMoodUI();
+    if (ui && note) {
+      ui.openNote({
+        badge: note.badge,
+        title: note.title,
+        body: note.body
+      });
+      if (foundLotuses.size === LOTUS_NOTES.length) {
+        ui.showWhisper('سمكات الكوي', UI_TEXT.lotusAllFound, 6800);
+      } else {
+        ui.showWhisper('القطة وسمكات الكوي', pickLine(CAT_MOOD_LINES.pondReaction, i), 5600);
+      }
+    }
+    return note;
   }
 
   function syncAudioIcon() {
@@ -339,18 +426,19 @@ async function init() {
     stopMicUI();
     audio.playWhoosh();
     cat.reactToWind();
-    // Joyful warm room light swell back after candles go out!
+    syncCatMoodUI();
+    // Joyful warm room light swell back after candles go out (unhurried!)
     if (lightSwellTimer) clearTimeout(lightSwellTimer);
     world.setCeremonyDim(-0.20);
     decor.setDimFactor(-0.20);
     lightSwellTimer = setTimeout(() => {
       world.setCeremonyDim(0.0);
       decor.setDimFactor(0.0);
-    }, 1900);
+    }, 3800);
 
     const s = secretById.get('candles');
     unlockSecret('candles');
-    if (ui && s) ui.showWhisper(s.animalLabel, s.note, 6400);
+    if (ui && s) ui.showWhisper(s.animalLabel, s.note, 6800);
     syncHud();
     return true;
   }
@@ -362,12 +450,14 @@ async function init() {
     audio.playSliceSound();
     cat.walkTo(world.catAnchorPoints.cake, 'EAT', CAKE_POS);
     cat.spawnHearts(6);
-    if (ui) ui.showWhisper('القطة', UI_TEXT.cakeCutWhisper, 6400);
+    syncCatMoodUI();
+    if (ui) ui.showWhisper('القطة', UI_TEXT.cakeCutWhisper, 6800);
     syncHud();
   }
 
   function launchFireworksFlow() {
     if (fireworksEndTimer) clearTimeout(fireworksEndTimer);
+    arrivalSwoop.active = false;
     giftMacroActive = false;
     world.setGiftOpen(false);
     audio.playMusicBox(false);
@@ -375,15 +465,20 @@ async function init() {
     overviewActive = false;
     world.setCeremonyDim(0.18);
     decor.setDimFactor(0.18);
+    audio.setSanctuaryAmbience(false);
+    rituals.setAmbientSkyPreview(false, false);
+    rituals.setSanctuaryMode(false);
+    companions.flyBirdToPerch(1, false);
     applyVistaLimits(5, true);
     applyPose(FIREWORKS_POSE.pos, FIREWORKS_POSE.target, false);
     cat.walkTo(world.catAnchorPoints.terrace, 'DANCE', MOON_VIEW);
     cat.celebrate();
+    syncCatMoodUI();
     world.setButterflyFinale(false);
     fireworks.launch();
     if (ui) {
       ui.setCutsceneActive(true);
-      ui.showWhisper('سماء ليلة ١/١', UI_TEXT.fireworksWhisper, 5800);
+      ui.showWhisper('سماء ليلة ١/١', UI_TEXT.fireworksWhisper, 6800);
     }
     syncHud();
     fireworksEndTimer = setTimeout(() => {
@@ -391,19 +486,21 @@ async function init() {
       world.setCeremonyDim(0.0);
       decor.setDimFactor(0.0);
       if (ui) ui.setCutsceneActive(false);
-    }, 12600);
+    }, 22000);
   }
 
   function openGiftMacroFlow(instant = false) {
+    arrivalSwoop.active = false;
     giftMacroActive = true;
     world.setGiftOpen(true);
+    if (instant) world.state.giftFactor = 1.0;
     audio.playMusicBox(true);
     audio.playLanternArp();
     applyVistaLimits(2, true);
     applyPose(GIFT_MACRO.pos, GIFT_MACRO.target, instant);
     const mb = secretById.get('musicbox');
     unlockSecret('musicbox');
-    if (ui && mb) ui.showWhisper(mb.animalLabel, mb.note, 5800);
+    if (ui && mb) ui.showWhisper(mb.animalLabel, mb.note, 6400);
     syncHud();
   }
 
@@ -414,6 +511,19 @@ async function init() {
     setVista(2, false);
   }
 
+  function openEnvelopeQuickFlow() {
+    world.state.envOpen = true;
+    audio.playChime(587.33);
+    unlockSecret('envelope');
+    if (ui) {
+      ui.openNote({
+        badge: MAIN_LETTER.subtitle,
+        title: MAIN_LETTER.title,
+        body: MAIN_LETTER.body
+      });
+    }
+  }
+
   function triggerStarMapRitual() {
     rituals.triggerStarMap();
     audio.playLanternArp();
@@ -421,7 +531,7 @@ async function init() {
     unlockSecret('starmap');
     if (ui) {
       ui.setCutsceneActive(true);
-      ui.showWhisper(s ? s.animalLabel : 'طائر القمر', UI_TEXT.starMapRising, 7200);
+      ui.showWhisper(s ? s.animalLabel : 'طائر القمر', UI_TEXT.starMapRising, 7800);
     }
     syncHud();
     if (starMapTimer) clearTimeout(starMapTimer);
@@ -430,21 +540,21 @@ async function init() {
         applyVistaLimits(4, true);
         applyPose(STARMAP_SKY.pos, STARMAP_SKY.target, false);
       }
-      setTimeout(() => { if (ui) ui.setCutsceneActive(false); }, 5800);
-    }, 2050);
+      setTimeout(() => { if (ui) ui.setCutsceneActive(false); }, 11500);
+    }, 3500);
   }
 
   function launchWishFlow({ text, mode }) {
     const wishText = (text || '').trim() || DEFAULT_WISH;
     const carrier = mode === 'crane' ? 'crane' : 'lantern';
-    if (currentVista !== 5) setVista(5, false);
+    if (currentVista !== 5 && currentVista !== 6) setVista(5, false);
     rituals.launchWish({ text: wishText, mode: carrier, startPos: WISH_START });
     audio.playLanternArp();
     if (ui) {
       ui.showWhisper(
         carrier === 'crane' ? UI_TEXT.carrierCrane : UI_TEXT.carrierLantern,
         carrier === 'crane' ? UI_TEXT.wishLaunchedCrane : UI_TEXT.wishLaunchedLantern,
-        5200
+        5800
       );
     }
   }
@@ -452,12 +562,13 @@ async function init() {
   function followCatFlow() {
     const next = getNextSecret();
     if (!next) {
-      setVista(5, false);
+      setVista(6, false);
       cat.celebrate();
-      if (ui) ui.showWhisper('القطة', UI_TEXT.journalAllDone, 5600);
+      syncCatMoodUI();
+      if (ui) ui.showWhisper('القطة', UI_TEXT.journalAllDone, 6200);
       return;
     }
-    if (ui) ui.showWhisper('القطة', next.hint, 6400);
+    if (ui) ui.showWhisper('القطة', next.hint, 6800);
     setVista(next.vistaIndex, false);
     _tmpAnchor.set(next.guideAnchor[0], next.guideAnchor[1], next.guideAnchor[2]);
     // Keep paw trail on walkable floor
@@ -468,7 +579,29 @@ async function init() {
       world.catAnchorPoints.table;
     companions.showPawTrail(cat.getPosition(), destAnchor);
     cat.guideTo(destAnchor, _tmpAnchor);
-    world.attractButterfliesToPoint(_tmpAnchor, 4.0);
+    world.attractButterfliesToPoint(_tmpAnchor, 4.5);
+  }
+
+  function petCatFlow() {
+    cat.pet();
+    audio.playChime(783.99);
+    syncCatMoodUI();
+    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.pet, petCount++), 5800);
+  }
+
+  function playCatFlow() {
+    const dest = cat.playWithStarToy();
+    audio.playChime(698.46);
+    if (dest) world.attractButterfliesToPoint(dest, 4.5);
+    syncCatMoodUI();
+    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.play, playCount++), 5800);
+  }
+
+  function treatCatFlow() {
+    cat.feedTreat();
+    audio.playHeartChime();
+    syncCatMoodUI();
+    if (ui) ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.treat, treatCount++), 5800);
   }
 
   micDetector = createMicBreathDetector({
@@ -479,25 +612,50 @@ async function init() {
     onBlowComplete: () => extinguishCandlesFlow(),
     onDenied: () => {
       stopMicUI();
-      if (ui) ui.showWhisper('القطة', UI_TEXT.micDenied, 5200);
+      if (ui) ui.showWhisper('القطة', UI_TEXT.micDenied, 5600);
     }
   });
 
   ui = createWorldUI({
     onEnterWorld: () => {
       audio.enable();
+      audio.playDramaticArrival();
+      audio.setSanctuaryAmbience(true);
       cat.preloadAudio();
       syncAudioIcon();
-      audio.playLanternArp();
-      cat.spawnHearts(4);
+      startArrivalSwoop();
+      rituals.triggerMeteorShower(1);
+      cat.spawnHearts(6);
+      cat.walkTo(world.catAnchorPoints.garden, 'DANCE', camera.position);
+      syncCatMoodUI();
       setTimeout(() => {
-        const first = getNextSecret();
-        if (first && currentVista === 0 && !ui.isModalOpen()) {
-          ui.showWhisper(first.animalLabel, first.hint, 6400);
+        if (currentVista === 0 && !ui.isModalOpen()) {
+          ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.welcome, 0), 6800);
         }
-      }, 850);
+      }, 4200);
     },
     onFollowCat: followCatFlow,
+    onCatPet: petCatFlow,
+    onCatPlay: playCatFlow,
+    onCatTreat: treatCatFlow,
+    onCatGuide: followCatFlow,
+    onHeartNote: () => {
+      audio.playHeartChime();
+      cat.setMood('affectionate');
+      cat.addAffection(6);
+      cat.spawnHearts(6);
+      syncCatMoodUI();
+      ui.showWhisper('القطة', pickLine(CAT_MOOD_LINES.letterReaction, heartCount++), 5600);
+    },
+    onQuickOpenGift: () => openGiftMacroFlow(false),
+    onQuickOpenLetter: openEnvelopeQuickFlow,
+    onSummonMeteor: () => {
+      rituals.triggerMeteorShower(2);
+      audio.playMeteorWish();
+      cat.setMood('awed');
+      syncCatMoodUI();
+      ui.showWhisper('شهاب ١/١', pickLine(CAT_MOOD_LINES.meteorReaction, meteorSummonCount++), 6200);
+    },
     onBlowMic: async () => {
       if (!world.state.candlesLit) return;
       if (micDetector.isActive()) { stopMicUI(); return; }
@@ -522,7 +680,7 @@ async function init() {
       audio.setMusicBoxMelody(next);
       world.cycleMusicBoxSpin();
       ui.setGiftBarVisible(true, next);
-      ui.showWhisper('صندوق الموسيقى', `${UI_TEXT.melodyChangedPrefix}${MELODY_NAMES[next]}`, 3800);
+      ui.showWhisper('صندوق الموسيقى', `${UI_TEXT.melodyChangedPrefix}${MELODY_NAMES[next]}`, 4200);
     },
     onCloseGift: closeGiftFlow,
     onOpenSecretFromJournal: (secret) => {
@@ -535,7 +693,7 @@ async function init() {
           body: secret.id === 'envelope' ? MAIN_LETTER.body : secret.note
         });
       } else {
-        ui.showWhisper(secret.animalLabel, secret.hint, 6400);
+        ui.showWhisper(secret.animalLabel, secret.hint, 6800);
       }
     },
     onOpenStarMap: triggerStarMapRitual
@@ -550,6 +708,10 @@ async function init() {
 
   controls.addEventListener('start', () => {
     glideActive = false;
+    if (arrivalSwoop.active) {
+      arrivalSwoop.active = false;
+      if (!overviewActive && !giftMacroActive) applyVistaLimits(currentVista, false);
+    }
     if (starMapTimer) {
       clearTimeout(starMapTimer);
       starMapTimer = 0;
@@ -577,6 +739,8 @@ async function init() {
     contextBtn.classList.toggle('is-candles-out', isCakeContext && !world.state.candlesLit);
 
     if (ui) {
+      ui.setTableBarVisible(!overviewActive && currentVista === 2 && !giftMacroActive);
+      ui.setSanctuaryBarVisible(!overviewActive && currentVista === 6 && !giftMacroActive);
       ui.setCandleBarVisible(isCakeContext && world.state.candlesLit && !giftMacroActive);
       ui.setCakeCutBarVisible(isCakeContext && !world.state.candlesLit && !giftMacroActive, world.isCakeCut());
       ui.setGiftBarVisible(giftMacroActive, audio.getMusicBoxMelody());
@@ -586,6 +750,7 @@ async function init() {
   }
 
   function setVista(index, instant = false) {
+    arrivalSwoop.active = false;
     if (starMapTimer) { clearTimeout(starMapTimer); starMapTimer = 0; }
     currentVista = ((index % VISTAS.length) + VISTAS.length) % VISTAS.length;
     overviewActive = false;
@@ -602,22 +767,46 @@ async function init() {
     const pose = getVistaPose(currentVista, camera.aspect);
     applyPose(pose.pos, pose.target, instant);
 
+    audio.setSanctuaryAmbience(!overviewActive && (currentVista === 6 || currentVista === 0));
+    rituals.setAmbientSkyPreview(!overviewActive && currentVista === 6, instant);
+    rituals.setSanctuaryMode(!overviewActive && currentVista === 6);
+
     const ap = world.catAnchorPoints;
-    if (currentVista === 0) cat.walkTo(ap.garden, 'SIT', camera.position);
-    else if (currentVista === 1) cat.walkTo(ap.pond, 'SIT', new THREE.Vector3(-3.2, 0.2, 8.9));
-    else if (currentVista === 2) cat.walkTo(ap.table, 'SIT', CAKE_POS);
-    else if (currentVista === 3) cat.walkTo(ap.cake, 'SIT', CAKE_POS);
-    else if (currentVista === 4) cat.walkTo(ap.starmap, 'SIT', CONSOLE_POS);
-    else if (currentVista === 5) cat.walkTo(ap.terrace, 'SIT', MOON_VIEW);
+    if (currentVista === 0) {
+      companions.flyBirdToPerch(0, instant);
+      cat.walkTo(ap.garden, 'SIT', camera.position);
+    } else if (currentVista === 1) {
+      cat.walkTo(ap.pond, 'SIT', new THREE.Vector3(-3.2, 0.2, 8.9));
+    } else if (currentVista === 2) {
+      cat.walkTo(ap.table, 'SIT', CAKE_POS);
+    } else if (currentVista === 3) {
+      cat.walkTo(ap.cake, 'SIT', CAKE_POS);
+    } else if (currentVista === 4) {
+      cat.walkTo(ap.starmap, 'SIT', CONSOLE_POS);
+    } else if (currentVista === 5) {
+      companions.flyBirdToPerch(1, instant);
+      cat.walkTo(ap.terrace, 'SIT', MOON_VIEW);
+    } else if (currentVista === 6) {
+      companions.flyBirdToPerch(2, instant);
+      cat.cozyRest(ap.sanctuary, MOON_VIEW);
+      syncCatMoodUI();
+      if (!instant && ui && !ui.isWelcomeOpen()) {
+        ui.showWhisper('الجلسة تحت القمر', UI_TEXT.sanctuaryWhisper, 7000);
+      }
+    }
 
     syncDimForState();
     syncHud();
   }
 
   function setOverview(instant = false) {
+    arrivalSwoop.active = false;
     overviewActive = true;
     giftMacroActive = false;
     stopMicUI();
+    audio.setSanctuaryAmbience(false);
+    rituals.setAmbientSkyPreview(false, instant);
+    rituals.setSanctuaryMode(false);
     world.setCeremonyDim(0.0);
     decor.setDimFactor(0.0);
     applyVistaLimits(currentVista, true);
@@ -626,6 +815,7 @@ async function init() {
   }
 
   function zoomByFactor(factor, instant = false) {
+    arrivalSwoop.active = false;
     _dir.subVectors(camera.position, controls.target);
     const curDist = Math.max(0.01, _dir.length());
     const nextDist = THREE.MathUtils.clamp(curDist * factor, controls.minDistance, controls.maxDistance);
@@ -643,6 +833,7 @@ async function init() {
   }
 
   function setZoomDistance(dist, instant = true) {
+    arrivalSwoop.active = false;
     const d = THREE.MathUtils.clamp(dist, GLOBAL_MIN_DIST, GLOBAL_MAX_DIST);
     _dir.subVectors(camera.position, controls.target);
     if (_dir.lengthSq() < 0.0001) _dir.set(0, 0.35, 1);
@@ -702,7 +893,10 @@ async function init() {
 
   audioBtn.addEventListener('click', () => {
     const on = audio.toggle();
-    if (on) cat.preloadAudio();
+    if (on) {
+      cat.preloadAudio();
+      audio.setSanctuaryAmbience(!overviewActive && (currentVista === 6 || currentVista === 0));
+    }
     syncAudioIcon();
   });
 
@@ -774,17 +968,13 @@ async function init() {
           syncHud();
         }
       } else if (kind === 'cat') {
-        cat.pet();
-        audio.playChime(783.99);
-        const next = getNextSecret();
-        if (next) ui.showWhisper(next.animalLabel, next.hint, 6000);
-        else ui.showWhisper('القطة', UI_TEXT.journalAllDone, 5200);
+        petCatFlow();
       } else if (kind === 'bird') {
         companions.hopBird();
         audio.playBirdChirp();
         const sm = secretById.get('starmap');
-        if (!discovered.has('starmap') && sm) ui.showWhisper(sm.animalLabel, sm.hint, 6200);
-        else ui.showWhisper('طائر القمر', UI_TEXT.birdWishHint, 5800);
+        if (!discovered.has('starmap') && sm) ui.showWhisper(sm.animalLabel, sm.hint, 6400);
+        else ui.showWhisper('طائر القمر', UI_TEXT.birdWishHint, 6000);
       } else if (kind === 'envelope') {
         const opened = world.toggleEnvelope();
         audio.playChime(587.33);
@@ -813,35 +1003,41 @@ async function init() {
       } else if (kind === 'starmap') {
         triggerStarMapRitual();
       } else if (kind === 'balloon') {
-        world.nudgeBalloon(hit.object.userData.idx);
-        audio.playChime(523.25 + (hit.object.userData.idx % 4) * 55);
-        ui.showWhisper('رسالة البالون', BALLOON_NOTE, 5400);
+        const bIdx = Number(hit.object.userData.idx) || 0;
+        world.nudgeBalloon(bIdx);
+        audio.playChime(523.25 + (bIdx % 4) * 55);
+        ui.showWhisper('رسالة البالون', BALLOON_NOTES[bIdx % BALLOON_NOTES.length], 5800);
       } else if (kind === 'lotus') {
         world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
-        world.attractButterfliesToPoint(hit.point, 3.8);
-        audio.playChime(659.25);
-        const lt = secretById.get('lotus');
-        unlockSecret('lotus');
-        if (lt) {
-          ui.openNote({
-            badge: lt.animalLabel,
-            title: lt.title,
-            body: lt.note
-          });
-        }
+        world.attractButterfliesToPoint(hit.point, 4.5);
+        openLotusNote(hit.object.userData.idx);
       } else if (kind === 'pond') {
         world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
         audio.playChime(392.0);
-        ui.showWhisper('سمكات الكوي', UI_TEXT.pondWhisper, 4800);
+        ui.showWhisper('سمكات الكوي', UI_TEXT.pondWhisper, 5400);
+      } else if (kind === 'butterfly') {
+        world.flutterButterfly(hit.object.userData.idx);
+        audio.playButterflyFlutter();
+        cat.addAffection(2);
+        syncCatMoodUI();
+        ui.showWhisper('الفراشة', BUTTERFLY_WHISPERS[bfWhisperIdx++ % BUTTERFLY_WHISPERS.length], 5400);
+      } else if (kind === 'meteor') {
+        if (rituals.catchMeteor(hit.object.userData.idx)) {
+          audio.playMeteorWish();
+          cat.setMood('awed');
+          cat.addAffection(3);
+          syncCatMoodUI();
+          ui.showWhisper('شهاب ١/١', SHOOTING_STAR_WISHES[meteorWishIdx++ % SHOOTING_STAR_WISHES.length], 6400);
+        }
       }
       return;
     }
 
     _raycaster.ray.at(9.5, _hitPt);
     world.setTouchPoint(_hitPt, 1.0);
-    if (currentVista === 5 && _hitPt.y > 1.4) {
+    if ((currentVista === 5 || currentVista === 6) && _hitPt.y > 1.4) {
       ui.openWishDrawer();
     } else if (_hitPt.y > 1.8) {
       world.launchLantern(_hitPt.x, Math.max(1.6, _hitPt.y), _hitPt.z);
@@ -855,7 +1051,7 @@ async function init() {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     const aspect = w / h;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, w < 900 ? 1.75 : 2);
     camera.aspect = aspect;
     camera.fov = fovForAspect(aspect);
     camera.updateProjectionMatrix();
@@ -884,8 +1080,9 @@ async function init() {
   try {
     await renderer.compileAsync(scene, camera);
   } finally {
-    loadingVeil.classList.add('is-hidden');
-    loadingVeil.dataset.ready = 'true';
+    ui.setWorldReady(true);
+    syncCatMoodUI();
+    setTimeout(startDeferredAssets, 250);
   }
 
   const timer = new THREE.Timer();
@@ -902,7 +1099,16 @@ async function init() {
     lastFrameMs = nowMs;
     const elapsed = timer.getElapsed();
 
-    if (glideActive) {
+    if (arrivalSwoop.active) {
+      const t = Math.min(1, (nowMs - arrivalSwoop.startMs) / arrivalSwoop.dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(arrivalSwoop.fromPos, arrivalSwoop.toPos, ease);
+      controls.target.lerpVectors(arrivalSwoop.fromTarget, arrivalSwoop.toTarget, ease);
+      if (t >= 1) {
+        arrivalSwoop.active = false;
+        applyVistaLimits(0, false);
+      }
+    } else if (glideActive) {
       const k = 1 - Math.exp(-4.4 * realDt);
       camera.position.lerp(glidePos, k);
       controls.target.lerp(glideTarget, k);
@@ -916,7 +1122,7 @@ async function init() {
     controls.update();
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, -11, 11);
     controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.12, 14.0);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -20, 14);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -26, 14);
     camera.position.y = Math.max(0.45, camera.position.y);
 
     const activePreset = PRESETS[world.state.presetId];
@@ -936,13 +1142,35 @@ async function init() {
   requestAnimationFrame(frame);
 
   window.__WORLD_DEBUG__ = {
-    enterWorld: () => { ui.hideWelcomeGate(); audio.enable(); cat.preloadAudio(); syncAudioIcon(); },
+    enterWorld: () => {
+      arrivalSwoop.active = false;
+      ui.hideWelcomeGate();
+      setVista(0, true);
+      audio.enable();
+      cat.preloadAudio();
+      syncAudioIcon();
+      syncCatMoodUI();
+    },
     setVista: (i, instant = true) => setVista(i, instant),
     setPreset: (id, instant = true) => setPreset(id, instant),
     setZoom: (dist) => setZoomDistance(dist, true),
     setOverview: (instant = true) => setOverview(instant),
     openGiftMacro: (instant = true) => { currentVista = 2; openGiftMacroFlow(instant); },
     closeGift: () => closeGiftFlow(),
+    tapLotus: (idx = 0) => openLotusNote(idx),
+    playWithCat: () => {
+      ui.setCatBarVisible(true);
+      const d = cat.playWithStarToy();
+      if (d) world.attractButterfliesToPoint(d, 4.5);
+      syncCatMoodUI();
+    },
+    previewSanctuaryWithMeteor: () => {
+      setVista(6, true);
+      cat.root.position.copy(world.catAnchorPoints.sanctuary);
+      cat.cozyRest(null, MOON_VIEW);
+      syncCatMoodUI();
+      rituals.debugSpawnHeroMeteor();
+    },
     toggleCandles: () => {
       if (world.state.candlesLit) extinguishCandlesFlow();
       else { world.relightCandles(); world.resetCakeCut(); syncDimForState(); syncHud(); }
@@ -952,14 +1180,18 @@ async function init() {
     cutCake: () => cutCakeFlow(),
     launchFireworks: () => launchFireworksFlow(),
     previewFireworksNaba: () => {
+      arrivalSwoop.active = false;
       currentVista = 5;
       overviewActive = false;
       world.setCeremonyDim(0.18);
       decor.setDimFactor(0.18);
+      audio.setSanctuaryAmbience(false);
+      rituals.setAmbientSkyPreview(false, true);
+      rituals.setSanctuaryMode(false);
       applyVistaLimits(5, true);
       applyPose(FIREWORKS_POSE.pos, FIREWORKS_POSE.target, true);
       world.snapButterfliesToFinale();
-      fireworks.debugSeek(5.2);
+      fireworks.debugSeek(9.6);
       syncHud();
     },
     triggerStarMap: () => triggerStarMapRitual(),
@@ -993,12 +1225,16 @@ async function init() {
       cakeCut: world.isCakeCut(),
       dimFactor: Number(world.state.dimFactor.toFixed(2)),
       discoveredCount: discovered.size,
+      foundLotusesCount: foundLotuses.size,
+      meteorCount: rituals.getActiveMeteorCount(),
       starMapOpen: rituals.isStarMapOpen(),
       starMapState: rituals.getStarMapState(),
       fireworks: fireworks.getDebugInfo(),
       companions: companions.getDebugInfo(),
       hdrLoaded,
       catLoaded: cat.isLoaded(),
+      catMood: cat.getMood(),
+      catAffection: cat.getAffection(),
       catDebug: cat.getDebugInfo(),
       decorLoaded: decor.isLoaded(),
       decorCount: decor.getLoadedCount(),
@@ -1011,6 +1247,9 @@ async function init() {
 
 init().catch((err) => {
   console.error('3D world init failed:', err);
-  const veil = document.getElementById('loading-veil');
-  if (veil) veil.classList.add('is-hidden');
+  const b = document.getElementById('btn-enter-world');
+  if (b) {
+    b.disabled = false;
+    b.dataset.ready = 'true';
+  }
 });
