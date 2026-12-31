@@ -56,7 +56,30 @@
   - Fixed `OrbitControls.maxPolarAngle` ceiling-clipping teleport and pulled `VISTAS[4]` + sky pose cleanly past `z = -4.0` beam.
   - Verified live: loading veil clear, welcome whisper (`القطة وسمكات الكوي`), tap-to-blow candles (`٠/٦` → `١/٦`), Wish Drawer carrier toggle (`طائر ورقي مضيء`) & crane flight, Gift #1 Music Box unlock (`٠/٦` → `١/٦`), Gift #2 Star-Map Atlas unlock (`١/٦` → `٢/٦`), luminous constellations + Arabic labels (`الجبّار`, `الثريّا`, `ذات الكرسي`, `الدب الأكبر`, `الشعرى`, `سماء ١/١/٢٠٢٧`), clean White Moon Bird tucked wings, zero glare, smooth dark horizon.
   - Console: `0` JS, WebGL, or local asset errors (only expected offline VM proxy error `ERR_TUNNEL_CONNECTION_FAILED` on `fonts.googleapis.com`; non-blocking link + `Noto Sans Arabic` fallback kept for live GitHub Pages).
-- **Stage C Roadmap (Next):**
-  - `[ ]` **Real Phone Review & Polish:** Collect user feedback on flagship phone (`120Hz` pinch/orbit, real microphone breath sensitivity, real speaker balance for purr/meow/music box, and Arabic message copy review in `world-src/messages.js`).
-  - `[ ]` **Promote & Finalize:** Once approved, add optional trilingual (`ar`/`ckb`/`en`) support & keepsake card, and promote `world-sandbox.html` experience to `index.html` while keeping `game.html` strictly isolated.
+---
+
+## Stage C — Director's Cut Overhaul (Complete, Verified & Live)
+
+- **Updated:** 2026-12-31 (`12:04` Iraq / `09:04 UTC`)
+- **Live Sandbox URL:** `https://akade364-glitch.github.io/naba-birthday-v2/world-sandbox.html` (`index.html`, `app.js`, `styles.css`, `painterly-canvas.js`, `audio-engine.js`, `game.html`, `game.js`, `assets/`, `audio/`, `Skills_Library/` strictly untouched).
+- **Bundle:** `world-sandbox.bundle.js` (`897.1 KB` minified ESM, `0` syntax errors, `0` unsafe `pow()` calls, all GLB magic headers verified `glTF`).
+- **All 12 User Defects / Requests Resolved (`[x]`):**
+  - `[x]` **Smooth zero-dizziness controls:** `enablePan = false`, `TWO: DOLLY_ROTATE`, `rotateSpeed = 0.40`, `dampingFactor = 0.08`, per-vista arc/distance clamps, Reset View button, auto-hiding `#zoom-dock` during cutscenes/modals/gate.
+  - `[x]` **6 named Arabic stations (single-row mobile RTL):** `الحديقة`, `البركة`, `الطاولة`, `الكعكة`, `الخريطة`, `الشرفة` (`353px <= 390px`), plus `#btn-follow-cat` guide pill.
+  - `[x]` **Pond bug + glare fixed:** Carved `-0.22m` basin + dark velvet bed, moved `mistSheets[0]` off pond, softened specular/bloom (`depthWrite: false`, `alpha: 0.56`, `glint * 0.34`, `min(col, 0.72)`), 3 symmetrical 16-petal teardrop-alpha lotuses, notched lily pads, 14 ripple sparkle motes, 4 articulated koi (`LatheGeometry` + scale texture + barbels/fins) clearly visible underwater.
+  - `[x]` **Cute real companions & cat guidance:** MIT `Parrot.glb` (pearlescent moon-white resting/flying heart-arc with 6 rising music notes) & soaring `Stork.glb` overhead (`world-assets/models/bird/`); cat cute behavior suite (`SIT`, `WALK`, `PETTING`, `MEOW`, `WIND_BLOWN`, `DANCE`, `STRETCH`, `GROOM`, `JUMP`, `EAT`, `SLEEP`), autonomous idle charm every `11–18s`, floating 3D rose-gold hearts, `guideTo()`, and 7 twinkling golden paw prints (`showPawTrail`).
+  - `[x]` **Astronomical Iraq `١/١/٢٠٢٧` star-map framing the Moon:** Non-overlapping Orion, Pleiades, Sirius, Cassiopeia, Ursa Major with pinpoint `sparkleTex` stars, hair-fine progressive `0.018` golden filaments, subtle astrolabe rings (`opacity: 0.18`), crisp Arabic labels (`ذات الكرسي`, `الثريّا`, `الجبّار`, `الشعرى`, `الدب الأكبر`, `سماء العراق — ١/١/٢٠٢٧`), and 5-stage wall-clock reveal choreography.
+  - `[x]` **Luxury Gift #1 Music Box:** Velvet box with clean ribbon geometry (zero underside poke-through), crisp upright antique-parchment engraved plaque (`إلى نبأ / ١ / ١ / ٢٠٢٧`), porcelain & brass music box turntable, enlarged glowing blush-rose tulip, tilted waxing crescent, 12 orbiting dome stars, 6 rising sparkle notes, and 3 selectable celesta melodies.
+  - `[x]` **Room-dimming cake blow, 3D slice cut & `نبأ` calligraphy fireworks:** Smooth chandelier/room dimming, live mic/tap extinguish with rising smoke, notched `cakeCutGroup` revealing layered vanilla sponge & berry jam walls, matching angled 3D slice seated flush on widened gold-rimmed porcelain plate (`#cake-cut-bar` verified unclipped `44..346px`), rose-gold cake knife animation, 4 celebratory shells + hero **`نبأ`** calligraphy burst (`460` points, champagne gold/rose-blush/ivory, `size: 0.56`, `6.8s` hold), and 12 silk butterflies swirling around her name.
+  - `[x]` **Secret-preserving welcome gate & native `<dialog closedby="any">` modals:** `#welcome-gate` (`ادخلي العالم`) hides surprises before entry; `#note-modal`, `#journal-modal`, `#wish-drawer` use native `<dialog>` with `showModal()`, `overscroll-behavior: contain`, `@starting-style`, `allow-discrete`, `prefers-reduced-motion`, and Safari fallback.
+  - `[x]` **Strict GLSL safety:** Replaced Milky Way `pow()` with `exp(-(bd*bd))` in `world-src/shaders.js` and clamped `pow()` bases across modules.
+- **Files Added/Modified (Stage C):** `CREDITS.md`, `PROJECT_STATE.md`, `world-assets/models/bird/{Parrot,Stork}.glb`, `world-src/{audio,cat,companions,decor,fireworks,main,messages,rituals,shaders,textures,ui,world}.js`, `world-sandbox.html`, `world-sandbox.bundle.js`.
+- **Verified Playwright QA (`390×844`, SwiftShader Chrome, all 11 shots inspected visually):**
+  - `01_welcome`, `02_garden_cat`, `03_pond_lotus_koi`, `04_lotus_dialog`, `05_table_overview`, `06_gift_macro`, `07_cake_dim`, `08_cake_cut`, `09_fireworks_naba` (captured at peak `hero_holding`, `time: 5.2s`, `460` points — `نبأ` razor-sharp with butterflies), `10_starmap_astro`, `11_terrace_birds`.
+  - `CONSOLE_ERRORS: []`, `PAGE_ERRORS: []`, `FAILED_LOCAL: []`.
+  - Assets verified: `catLoaded: true (93 bones)`, `decorCount: 3`, `parrotLoaded: true`, `storkLoaded: true`, `hdrLoaded: true`, `JOURNAL_DIALOG_OPEN: true`, `DRAG_CHECK: beforeDist=6.08, afterDist=6.08`.
+- **Stage D Roadmap (Pending User Wake-Up & Review):**
+  - `[ ]` **Real Flagship Phone Test:** Review touch ergonomics, `120Hz` frame pacing, real mic breath sensitivity, speaker volume balance, and Arabic copy in `world-src/messages.js`.
+  - `[ ]` **Final Design, Songs & Music:** Add user-approved soundtrack/songs, optional trilingual (`ar`/`ckb`/`en`) support & keepsake card, and promote `world-sandbox.html` experience to `index.html` while keeping `game.html` strictly isolated.
+
 

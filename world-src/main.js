@@ -14,47 +14,65 @@ import { loadWorldDecor } from './decor.js';
 import { createSharedCat } from './cat.js';
 import { createCompanions } from './companions.js';
 import { createRituals } from './rituals.js';
+import { createFireworks } from './fireworks.js';
 import { createWorldUI } from './ui.js';
 import {
   MAIN_LETTER,
   JAR_NOTES,
   BALLOON_NOTE,
   DEFAULT_WISH,
+  MELODY_NAMES,
   TREASURE_SECRETS,
   UI_TEXT
 } from './messages.js';
 
+// 6 Named Stations with verified tight zero-dizziness mobile framing
 const VISTAS = [
   {
-    // 0: Moonlit Garden, Pond, Koi, Cat & Entrance Vases
-    portrait: { pos: [0.95, 2.25, 13.9], target: [-0.45, 1.50, 2.4] },
-    landscape: { pos: [0.9, 2.1, 12.4], target: [-0.45, 1.50, 2.4] }
+    // 0: الحديقة (Garden entrance, cat, path, pavilion glow)
+    portrait: { pos: [0.65, 2.05, 12.2], target: [0.0, 1.35, 6.2] },
+    landscape: { pos: [0.75, 2.05, 11.4], target: [0.0, 1.35, 6.0] },
+    limits: { minDist: 2.8, maxDist: 9.2, minAz: -0.78, maxAz: 0.78, minPol: 0.62, maxPol: 1.52 }
   },
   {
-    // 1: Pavilion Entrance Arches & Antique Chandelier
-    portrait: { pos: [0.0, 2.15, 6.6], target: [0.0, 1.75, 0.0] },
-    landscape: { pos: [0.0, 2.0, 5.4], target: [0.0, 1.72, 0.0] }
+    // 1: البركة (Pond, sculpted lotuses & koi dead center!)
+    portrait: { pos: [-1.15, 2.68, 11.45], target: [-3.35, 0.08, 8.90] },
+    landscape: { pos: [-1.55, 2.15, 11.4], target: [-3.1, 0.20, 8.8] },
+    limits: { minDist: 2.0, maxDist: 6.8, minAz: -1.15, maxAz: 1.15, minPol: 0.42, maxPol: 1.40 }
   },
   {
-    // 2: Celebration Dining Table, Cake, Jar, Letter & Crystal Music Box (Gift #1)
+    // 2: الطاولة (Tabletop: envelope, jar, cake & velvet music box)
     portrait: { pos: [0.04, 2.44, 4.45], target: [0.0, 1.24, -0.02] },
-    landscape: { pos: [0.15, 2.08, 2.65], target: [0.0, 1.24, -0.02] }
+    landscape: { pos: [0.15, 2.08, 2.95], target: [0.0, 1.24, -0.02] },
+    limits: { minDist: 1.8, maxDist: 6.8, minAz: -0.95, maxAz: 0.95, minPol: 0.60, maxPol: 1.50 }
   },
   {
-    // 3: Classic Console & Celestial Star-Map Atlas (Gift #2)
+    // 3: الكعكة (Hero cake closeup, candles & porcelain dessert plate)
+    portrait: { pos: [0.02, 1.98, 2.02], target: [0.0, 1.28, 0.06] },
+    landscape: { pos: [0.04, 1.92, 1.72], target: [0.0, 1.28, 0.06] },
+    limits: { minDist: 1.0, maxDist: 3.6, minAz: -1.35, maxAz: 1.35, minPol: 0.50, maxPol: 1.48 }
+  },
+  {
+    // 4: الخريطة (Classic Console & Celestial Star-Map Atlas)
     portrait: { pos: [1.25, 2.18, -1.15], target: [2.75, 1.15, -2.85] },
-    landscape: { pos: [1.45, 2.02, -1.45], target: [2.75, 1.15, -2.85] }
+    landscape: { pos: [1.45, 2.02, -1.45], target: [2.75, 1.15, -2.85] },
+    limits: { minDist: 1.25, maxDist: 18.0, minAz: -1.8, maxAz: 1.2, minPol: 0.30, maxPol: 2.24 }
   },
   {
-    // 4: Panoramic Sky Terrace, White Moon Bird, Cat, Moon & Wish Flight
+    // 5: الشرفة (Terrace balustrade, Moon Bird, soaring Stork, Moon & Fireworks)
     portrait: { pos: [0.05, 1.82, -4.18], target: [0.55, 2.38, -16.0] },
-    landscape: { pos: [0.05, 1.85, -4.35], target: [0.55, 2.38, -16.0] }
+    landscape: { pos: [0.05, 1.85, -4.35], target: [0.55, 2.38, -16.0] },
+    limits: { minDist: 5.5, maxDist: 18.5, minAz: -0.68, maxAz: 0.68, minPol: 0.55, maxPol: 2.24 }
   }
 ];
 
+const GIFT_MACRO = { pos: [0.95, 1.62, 0.62], target: [1.02, 1.24, -0.24] };
+const STARMAP_SKY = { pos: [0.10, 2.05, -4.5], target: [4.0, 9.6, -18.0] };
+const FIREWORKS_POSE = { pos: [0.0, 2.05, -4.4], target: [0.0, 6.2, -16.0] };
 const OVERVIEW = { pos: [8.8, 8.6, 17.2], target: [-0.2, 1.2, 2.2] };
-const MIN_DIST = 0.55;
-const MAX_DIST = 24.0;
+
+const GLOBAL_MIN_DIST = 0.72;
+const GLOBAL_MAX_DIST = 24.0;
 const CAKE_POS = new THREE.Vector3(0, 1.4, -0.04);
 const CONSOLE_POS = new THREE.Vector3(2.75, 1.1, -2.85);
 const MOON_VIEW = new THREE.Vector3(1.6, 2.0, -16.0);
@@ -77,9 +95,8 @@ async function init() {
   const contextBtn = document.getElementById('btn-context');
   const zoomInBtn = document.getElementById('btn-zoom-in');
   const zoomOutBtn = document.getElementById('btn-zoom-out');
+  const resetViewBtn = document.getElementById('btn-reset-view');
   const overviewBtn = document.getElementById('btn-overview');
-  const prevBtn = document.getElementById('btn-prev');
-  const nextBtn = document.getElementById('btn-next');
   const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
   const vistaBtns = Array.from(document.querySelectorAll('[data-vista]'));
 
@@ -106,7 +123,6 @@ async function init() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PRESETS.orangery.skyZenith);
 
-  // Instant RoomEnvironment IBL fallback until real nocturnal HDR finishes loading
   const pmrem = new THREE.PMREMGenerator(renderer);
   const roomEnv = new RoomEnvironment();
   let fallbackRT = pmrem.fromScene(roomEnv, 0.04);
@@ -119,28 +135,26 @@ async function init() {
   const initialPose = getVistaPose(0, aspect0);
   camera.position.set(...initialPose.pos);
 
+  // Zero-dizziness OrbitControls (no chaotic 2-finger pan, gentle damping & clamped arcs)
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(...initialPose.target);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
+  controls.dampingFactor = 0.08;
   controls.enableRotate = true;
-  controls.rotateSpeed = 0.68;
+  controls.rotateSpeed = 0.40;
   controls.enableZoom = true;
-  controls.zoomSpeed = 0.95;
-  controls.enablePan = true;
-  controls.panSpeed = 0.72;
-  controls.screenSpacePanning = false;
-  controls.minDistance = MIN_DIST;
-  controls.maxDistance = MAX_DIST;
-  controls.minPolarAngle = 0.14;
-  controls.maxPolarAngle = Math.PI * 0.68;
+  controls.zoomSpeed = 0.78;
+  controls.enablePan = false;
+  controls.minDistance = 2.8;
+  controls.maxDistance = 9.2;
+  controls.minPolarAngle = 0.62;
+  controls.maxPolarAngle = Math.PI * 0.72;
   controls.touches = {
     ONE: THREE.TOUCH.ROTATE,
-    TWO: THREE.TOUCH.DOLLY_PAN
+    TWO: THREE.TOUCH.DOLLY_ROTATE
   };
   controls.update();
 
-  // Half-float MSAA post-processing composer (bloom restricted to flames/moon/lanterns)
   const renderTarget = new THREE.WebGLRenderTarget(w0, h0, {
     type: THREE.HalfFloatType,
     samples: renderer.capabilities.isWebGL2 ? 2 : 0
@@ -149,7 +163,7 @@ async function init() {
   composer.setPixelRatio(dpr);
   composer.setSize(w0, h0);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.28, 0.45, 0.92);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.20, 0.38, 0.98);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
@@ -177,20 +191,30 @@ async function init() {
     scene,
     interactive: world.interactive,
     preset: PRESETS.orangery,
-    glowTex: world.glowTex
+    glowTex: world.glowTex,
+    sparkleTex: world.sparkleTex,
+    getGroundY: world.getGroundY
   });
   const rituals = createRituals({
     scene,
     interactive: world.interactive,
     preset: PRESETS.orangery,
     glowTex: world.glowTex,
-    consoleTopAnchor: decor.consoleTopAnchor
+    sparkleTex: world.sparkleTex,
+    consoleTopAnchor: decor.consoleTopAnchor,
+    onStarIgnite: (idx) => audio.playStarSparkle(idx)
+  });
+  const fireworks = createFireworks({
+    scene,
+    glowTex: world.glowTex,
+    sparkleTex: world.sparkleTex,
+    onBurstAudio: (isHero) => audio.playFireworkBurst(isHero),
+    onNameFormed: () => world.setButterflyFinale(true)
   });
   decor.ready.then(() => {
     rituals.syncConsoleAnchor(decor.consoleTopAnchor);
   });
 
-  // Load real Poly Haven CC0 nocturnal HDRI asynchronously
   const hdrLoader = new HDRLoader();
   hdrLoader.load(
     'world-assets/aarfontein_night_1k.hdr',
@@ -205,17 +229,18 @@ async function init() {
       hdrLoaded = true;
     },
     undefined,
-    () => {
-      // Keep RoomEnvironment fallback silently if HDR fails to load
-    }
+    () => {}
   );
 
-  // State & camera glide helpers
+  // State & camera choreography
   let currentVista = 0;
   let overviewActive = false;
+  let giftMacroActive = false;
   let glideActive = false;
   let jarIdx = 0;
   let starMapTimer = 0;
+  let lightSwellTimer = 0;
+  let fireworksEndTimer = 0;
   const discovered = new Set();
   const secretById = new Map(TREASURE_SECRETS.map((s) => [s.id, s]));
 
@@ -227,13 +252,46 @@ async function init() {
   const _ndc = new THREE.Vector2();
   const _touchPlane = new THREE.Plane();
   const _camForward = new THREE.Vector3();
+  const _tmpAnchor = new THREE.Vector3();
+
+  let ui = null;
+  let micDetector = null;
+
+  function applyVistaLimits(index, relaxed = false) {
+    if (relaxed || overviewActive) {
+      controls.minDistance = GLOBAL_MIN_DIST;
+      controls.maxDistance = GLOBAL_MAX_DIST;
+      controls.minAzimuthAngle = -Infinity;
+      controls.maxAzimuthAngle = Infinity;
+      controls.minPolarAngle = 0.14;
+      controls.maxPolarAngle = Math.PI * 0.72;
+      return;
+    }
+    const lim = (VISTAS[index] || VISTAS[0]).limits;
+    controls.minDistance = lim.minDist;
+    controls.maxDistance = lim.maxDist;
+    controls.minAzimuthAngle = lim.minAz;
+    controls.maxAzimuthAngle = lim.maxAz;
+    controls.minPolarAngle = lim.minPol;
+    controls.maxPolarAngle = lim.maxPol;
+  }
+
+  function applyPose(posArr, targetArr, instant = false) {
+    glidePos.set(posArr[0], posArr[1], posArr[2]);
+    glideTarget.set(targetArr[0], targetArr[1], targetArr[2]);
+    if (instant) {
+      glideActive = false;
+      camera.position.copy(glidePos);
+      controls.target.copy(glideTarget);
+      controls.update();
+    } else {
+      glideActive = true;
+    }
+  }
 
   function getNextSecret() {
     return TREASURE_SECRETS.find((s) => !discovered.has(s.id)) || null;
   }
-
-  let ui = null;
-  let micDetector = null;
 
   function syncGuideFirefly() {
     const next = getNextSecret();
@@ -251,11 +309,27 @@ async function init() {
     return isNew;
   }
 
+  function syncAudioIcon() {
+    const on = audio.isEnabled();
+    audioBtn.classList.toggle('is-active', on);
+    audioBtn.setAttribute('aria-pressed', String(on));
+  }
+
   function stopMicUI() {
     if (micDetector) micDetector.stop();
     if (ui) {
       ui.setMicActive(false);
       ui.setMicLevel(0);
+    }
+  }
+
+  function syncDimForState() {
+    if (currentVista === 3 && !overviewActive && !giftMacroActive && world.state.candlesLit) {
+      world.setCeremonyDim(0.86);
+      decor.setDimFactor(0.86);
+    } else {
+      world.setCeremonyDim(0.0);
+      decor.setDimFactor(0.0);
     }
   }
 
@@ -265,11 +339,79 @@ async function init() {
     stopMicUI();
     audio.playWhoosh();
     cat.reactToWind();
+    // Joyful warm room light swell back after candles go out!
+    if (lightSwellTimer) clearTimeout(lightSwellTimer);
+    world.setCeremonyDim(-0.20);
+    decor.setDimFactor(-0.20);
+    lightSwellTimer = setTimeout(() => {
+      world.setCeremonyDim(0.0);
+      decor.setDimFactor(0.0);
+    }, 1900);
+
     const s = secretById.get('candles');
     unlockSecret('candles');
-    if (ui && s) ui.showWhisper(s.animalLabel, s.note, 6200);
+    if (ui && s) ui.showWhisper(s.animalLabel, s.note, 6400);
     syncHud();
     return true;
+  }
+
+  function cutCakeFlow() {
+    if (currentVista !== 3) setVista(3, false);
+    if (world.state.candlesLit) extinguishCandlesFlow();
+    world.triggerCakeCut();
+    audio.playSliceSound();
+    cat.walkTo(world.catAnchorPoints.cake, 'EAT', CAKE_POS);
+    cat.spawnHearts(6);
+    if (ui) ui.showWhisper('القطة', UI_TEXT.cakeCutWhisper, 6400);
+    syncHud();
+  }
+
+  function launchFireworksFlow() {
+    if (fireworksEndTimer) clearTimeout(fireworksEndTimer);
+    giftMacroActive = false;
+    world.setGiftOpen(false);
+    audio.playMusicBox(false);
+    currentVista = 5;
+    overviewActive = false;
+    world.setCeremonyDim(0.18);
+    decor.setDimFactor(0.18);
+    applyVistaLimits(5, true);
+    applyPose(FIREWORKS_POSE.pos, FIREWORKS_POSE.target, false);
+    cat.walkTo(world.catAnchorPoints.terrace, 'DANCE', MOON_VIEW);
+    cat.celebrate();
+    world.setButterflyFinale(false);
+    fireworks.launch();
+    if (ui) {
+      ui.setCutsceneActive(true);
+      ui.showWhisper('سماء ليلة ١/١', UI_TEXT.fireworksWhisper, 5800);
+    }
+    syncHud();
+    fireworksEndTimer = setTimeout(() => {
+      world.setButterflyFinale(false);
+      world.setCeremonyDim(0.0);
+      decor.setDimFactor(0.0);
+      if (ui) ui.setCutsceneActive(false);
+    }, 12600);
+  }
+
+  function openGiftMacroFlow(instant = false) {
+    giftMacroActive = true;
+    world.setGiftOpen(true);
+    audio.playMusicBox(true);
+    audio.playLanternArp();
+    applyVistaLimits(2, true);
+    applyPose(GIFT_MACRO.pos, GIFT_MACRO.target, instant);
+    const mb = secretById.get('musicbox');
+    unlockSecret('musicbox');
+    if (ui && mb) ui.showWhisper(mb.animalLabel, mb.note, 5800);
+    syncHud();
+  }
+
+  function closeGiftFlow() {
+    giftMacroActive = false;
+    world.setGiftOpen(false);
+    audio.playMusicBox(false);
+    setVista(2, false);
   }
 
   function triggerStarMapRitual() {
@@ -277,20 +419,25 @@ async function init() {
     audio.playLanternArp();
     const s = secretById.get('starmap');
     unlockSecret('starmap');
+    if (ui) {
+      ui.setCutsceneActive(true);
+      ui.showWhisper(s ? s.animalLabel : 'طائر القمر', UI_TEXT.starMapRising, 7200);
+    }
     syncHud();
-    if (ui) ui.showWhisper(s ? s.animalLabel : 'طائر القمر', UI_TEXT.starMapRising, 6000);
     if (starMapTimer) clearTimeout(starMapTimer);
     starMapTimer = setTimeout(() => {
-      if (currentVista === 3 && !overviewActive) {
-        applyPose([0.10, 1.92, -4.5], [4.0, 7.6, -18.0], false);
+      if (currentVista === 4 && !overviewActive) {
+        applyVistaLimits(4, true);
+        applyPose(STARMAP_SKY.pos, STARMAP_SKY.target, false);
       }
-    }, 2200);
+      setTimeout(() => { if (ui) ui.setCutsceneActive(false); }, 5800);
+    }, 2050);
   }
 
   function launchWishFlow({ text, mode }) {
     const wishText = (text || '').trim() || DEFAULT_WISH;
     const carrier = mode === 'crane' ? 'crane' : 'lantern';
-    if (currentVista !== 4) setVista(4, false);
+    if (currentVista !== 5) setVista(5, false);
     rituals.launchWish({ text: wishText, mode: carrier, startPos: WISH_START });
     audio.playLanternArp();
     if (ui) {
@@ -302,14 +449,34 @@ async function init() {
     }
   }
 
+  function followCatFlow() {
+    const next = getNextSecret();
+    if (!next) {
+      setVista(5, false);
+      cat.celebrate();
+      if (ui) ui.showWhisper('القطة', UI_TEXT.journalAllDone, 5600);
+      return;
+    }
+    if (ui) ui.showWhisper('القطة', next.hint, 6400);
+    setVista(next.vistaIndex, false);
+    _tmpAnchor.set(next.guideAnchor[0], next.guideAnchor[1], next.guideAnchor[2]);
+    // Keep paw trail on walkable floor
+    const destAnchor =
+      next.id === 'lotus' ? world.catAnchorPoints.pond :
+      next.id === 'candles' ? world.catAnchorPoints.cake :
+      next.id === 'starmap' ? world.catAnchorPoints.starmap :
+      world.catAnchorPoints.table;
+    companions.showPawTrail(cat.getPosition(), destAnchor);
+    cat.guideTo(destAnchor, _tmpAnchor);
+    world.attractButterfliesToPoint(_tmpAnchor, 4.0);
+  }
+
   micDetector = createMicBreathDetector({
     onIntensity: (lv) => {
       world.setBreathLean(lv);
       if (ui) ui.setMicLevel(lv);
     },
-    onBlowComplete: () => {
-      extinguishCandlesFlow();
-    },
+    onBlowComplete: () => extinguishCandlesFlow(),
     onDenied: () => {
       stopMicUI();
       if (ui) ui.showWhisper('القطة', UI_TEXT.micDenied, 5200);
@@ -317,23 +484,47 @@ async function init() {
   });
 
   ui = createWorldUI({
+    onEnterWorld: () => {
+      audio.enable();
+      cat.preloadAudio();
+      syncAudioIcon();
+      audio.playLanternArp();
+      cat.spawnHearts(4);
+      setTimeout(() => {
+        const first = getNextSecret();
+        if (first && currentVista === 0 && !ui.isModalOpen()) {
+          ui.showWhisper(first.animalLabel, first.hint, 6400);
+        }
+      }, 850);
+    },
+    onFollowCat: followCatFlow,
     onBlowMic: async () => {
       if (!world.state.candlesLit) return;
-      if (micDetector.isActive()) {
-        stopMicUI();
-        return;
-      }
+      if (micDetector.isActive()) { stopMicUI(); return; }
       ui.setMicActive(true);
       const ok = await micDetector.start();
       if (!ok) ui.setMicActive(false);
     },
-    onBlowTap: () => {
-      extinguishCandlesFlow();
+    onBlowTap: extinguishCandlesFlow,
+    onCutCake: cutCakeFlow,
+    onRelightCandles: () => {
+      world.relightCandles();
+      world.resetCakeCut();
+      audio.playChime(659.25);
+      syncDimForState();
+      syncHud();
     },
-    onOpenStarMap: () => {
-      triggerStarMapRitual();
-    },
+    onLaunchFireworks: launchFireworksFlow,
+    onOpenWish: () => ui.openWishDrawer(),
     onLaunchWish: launchWishFlow,
+    onSwitchMelody: () => {
+      const next = (audio.getMusicBoxMelody() + 1) % MELODY_NAMES.length;
+      audio.setMusicBoxMelody(next);
+      world.cycleMusicBoxSpin();
+      ui.setGiftBarVisible(true, next);
+      ui.showWhisper('صندوق الموسيقى', `${UI_TEXT.melodyChangedPrefix}${MELODY_NAMES[next]}`, 3800);
+    },
+    onCloseGift: closeGiftFlow,
     onOpenSecretFromJournal: (secret) => {
       if (!secret) return;
       setVista(secret.vistaIndex, false);
@@ -346,7 +537,8 @@ async function init() {
       } else {
         ui.showWhisper(secret.animalLabel, secret.hint, 6400);
       }
-    }
+    },
+    onOpenStarMap: triggerStarMapRitual
   });
 
   ui.setJournalProvider(() => ({
@@ -379,52 +571,56 @@ async function init() {
     overviewBtn.classList.toggle('is-active', overviewActive);
     overviewBtn.setAttribute('aria-pressed', String(overviewActive));
 
-    const isCakeContext = !overviewActive && currentVista === 2;
+    const isCakeContext = !overviewActive && currentVista === 3;
     contextBtn.dataset.mode = isCakeContext ? 'candles' : 'lantern';
     contextBtn.setAttribute('aria-label', isCakeContext ? 'إطفاء أو إشعال الشموع' : 'إطلاق أمنية للسماء');
     contextBtn.classList.toggle('is-candles-out', isCakeContext && !world.state.candlesLit);
-    if (ui) {
-      ui.setCandleBarVisible(isCakeContext && world.state.candlesLit);
-      ui.setStarMapBarVisible(!overviewActive && currentVista === 3, rituals.isStarMapOpen());
-    }
-  }
 
-  function applyPose(posArr, targetArr, instant = false) {
-    glidePos.set(posArr[0], posArr[1], posArr[2]);
-    glideTarget.set(targetArr[0], targetArr[1], targetArr[2]);
-    if (instant) {
-      glideActive = false;
-      camera.position.copy(glidePos);
-      controls.target.copy(glideTarget);
-      controls.update();
-    } else {
-      glideActive = true;
+    if (ui) {
+      ui.setCandleBarVisible(isCakeContext && world.state.candlesLit && !giftMacroActive);
+      ui.setCakeCutBarVisible(isCakeContext && !world.state.candlesLit && !giftMacroActive, world.isCakeCut());
+      ui.setGiftBarVisible(giftMacroActive, audio.getMusicBoxMelody());
+      ui.setStarMapBarVisible(!overviewActive && currentVista === 4 && !giftMacroActive, rituals.isStarMapOpen());
+      ui.setFireworksBarVisible(!overviewActive && currentVista === 5 && !giftMacroActive);
     }
   }
 
   function setVista(index, instant = false) {
-    if (starMapTimer) {
-      clearTimeout(starMapTimer);
-      starMapTimer = 0;
-    }
+    if (starMapTimer) { clearTimeout(starMapTimer); starMapTimer = 0; }
     currentVista = ((index % VISTAS.length) + VISTAS.length) % VISTAS.length;
     overviewActive = false;
-    if (currentVista !== 2) stopMicUI();
-    if (currentVista !== 3) rituals.finishRisingPaper();
+    if (currentVista !== 2 && giftMacroActive) {
+      giftMacroActive = false;
+      world.setGiftOpen(false);
+      audio.playMusicBox(false);
+    }
+    if (currentVista !== 3) stopMicUI();
+    if (currentVista !== 4) rituals.finishRisingPaper();
+    if (ui) ui.setCutsceneActive(false);
+
+    applyVistaLimits(currentVista, false);
     const pose = getVistaPose(currentVista, camera.aspect);
     applyPose(pose.pos, pose.target, instant);
+
     const ap = world.catAnchorPoints;
     if (currentVista === 0) cat.walkTo(ap.garden, 'SIT', camera.position);
-    else if (currentVista === 1) cat.walkTo(ap.entrance, 'SIT', camera.position);
-    else if (currentVista === 2) cat.walkTo(ap.tableSide, 'SIT', CAKE_POS);
-    else if (currentVista === 3) cat.walkTo(ap.lectern, 'SIT', CONSOLE_POS);
-    else if (currentVista === 4) cat.walkTo(ap.terrace, 'SIT', MOON_VIEW);
+    else if (currentVista === 1) cat.walkTo(ap.pond, 'SIT', new THREE.Vector3(-3.2, 0.2, 8.9));
+    else if (currentVista === 2) cat.walkTo(ap.table, 'SIT', CAKE_POS);
+    else if (currentVista === 3) cat.walkTo(ap.cake, 'SIT', CAKE_POS);
+    else if (currentVista === 4) cat.walkTo(ap.starmap, 'SIT', CONSOLE_POS);
+    else if (currentVista === 5) cat.walkTo(ap.terrace, 'SIT', MOON_VIEW);
+
+    syncDimForState();
     syncHud();
   }
 
   function setOverview(instant = false) {
     overviewActive = true;
+    giftMacroActive = false;
     stopMicUI();
+    world.setCeremonyDim(0.0);
+    decor.setDimFactor(0.0);
+    applyVistaLimits(currentVista, true);
     applyPose(OVERVIEW.pos, OVERVIEW.target, instant);
     syncHud();
   }
@@ -432,7 +628,7 @@ async function init() {
   function zoomByFactor(factor, instant = false) {
     _dir.subVectors(camera.position, controls.target);
     const curDist = Math.max(0.01, _dir.length());
-    const nextDist = THREE.MathUtils.clamp(curDist * factor, MIN_DIST, MAX_DIST);
+    const nextDist = THREE.MathUtils.clamp(curDist * factor, controls.minDistance, controls.maxDistance);
     _dir.normalize().multiplyScalar(nextDist);
     glideTarget.copy(controls.target);
     glidePos.copy(controls.target).add(_dir);
@@ -447,7 +643,7 @@ async function init() {
   }
 
   function setZoomDistance(dist, instant = true) {
-    const d = THREE.MathUtils.clamp(dist, MIN_DIST, MAX_DIST);
+    const d = THREE.MathUtils.clamp(dist, GLOBAL_MIN_DIST, GLOBAL_MAX_DIST);
     _dir.subVectors(camera.position, controls.target);
     if (_dir.lengthSq() < 0.0001) _dir.set(0, 0.35, 1);
     _dir.normalize().multiplyScalar(d);
@@ -489,17 +685,15 @@ async function init() {
     });
   });
 
-  prevBtn.addEventListener('click', () => {
-    setVista(currentVista - 1, false);
-    audio.playChime(440.0);
-  });
-  nextBtn.addEventListener('click', () => {
-    setVista(currentVista + 1, false);
-    audio.playChime(523.25);
-  });
-
-  zoomInBtn.addEventListener('click', () => zoomByFactor(0.64));
-  zoomOutBtn.addEventListener('click', () => zoomByFactor(1.52));
+  zoomInBtn.addEventListener('click', () => zoomByFactor(0.68));
+  zoomOutBtn.addEventListener('click', () => zoomByFactor(1.42));
+  if (resetViewBtn) {
+    resetViewBtn.addEventListener('click', () => {
+      if (giftMacroActive) applyPose(GIFT_MACRO.pos, GIFT_MACRO.target, false);
+      else setVista(currentVista, false);
+      audio.playChime(440.0);
+    });
+  }
   overviewBtn.addEventListener('click', () => {
     if (overviewActive) setVista(currentVista, false);
     else setOverview(false);
@@ -509,17 +703,17 @@ async function init() {
   audioBtn.addEventListener('click', () => {
     const on = audio.toggle();
     if (on) cat.preloadAudio();
-    audioBtn.classList.toggle('is-active', on);
-    audioBtn.setAttribute('aria-pressed', String(on));
+    syncAudioIcon();
   });
 
   contextBtn.addEventListener('click', () => {
-    if (!overviewActive && currentVista === 2) {
-      if (world.state.candlesLit) {
-        extinguishCandlesFlow();
-      } else {
+    if (!overviewActive && currentVista === 3) {
+      if (world.state.candlesLit) extinguishCandlesFlow();
+      else {
         world.relightCandles();
+        world.resetCakeCut();
         audio.playChime(659.25);
+        syncDimForState();
         syncHud();
       }
     } else {
@@ -527,7 +721,7 @@ async function init() {
     }
   });
 
-  // Tap vs Orbit raycasting + organic firefly/butterfly touch trail
+  // Tap vs Orbit raycasting
   let pDown = null;
   function updateNdc(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -536,10 +730,7 @@ async function init() {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) {
-      pDown = null;
-      return;
-    }
+    if (!e.isPrimary) { pDown = null; return; }
     pDown = { x: e.clientX, y: e.clientY, t: performance.now() };
   });
 
@@ -560,7 +751,6 @@ async function init() {
       return;
     }
     const move = Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y);
-    const dtMs = performance.now() - pDown.t;
     pDown = null;
     if (move >= 18) return;
 
@@ -572,11 +762,15 @@ async function init() {
       const hit = hits[0];
       const kind = hit.object.userData.interact;
       world.setTouchPoint(hit.point, 1.0);
+
       if (kind === 'cake') {
         if (world.state.candlesLit) extinguishCandlesFlow();
+        else if (!world.isCakeCut()) cutCakeFlow();
         else {
           world.relightCandles();
+          world.resetCakeCut();
           audio.playChime(659.25);
+          syncDimForState();
           syncHud();
         }
       } else if (kind === 'cat') {
@@ -614,14 +808,8 @@ async function init() {
           body: note
         });
       } else if (kind === 'gift') {
-        const opened = world.toggleGift();
-        audio.playMusicBox(opened);
-        if (opened) {
-          audio.playLanternArp();
-          const mb = secretById.get('musicbox');
-          unlockSecret('musicbox');
-          if (mb) ui.showWhisper(mb.animalLabel, mb.note, 6000);
-        }
+        if (!world.state.giftOpen) openGiftMacroFlow(false);
+        else closeGiftFlow();
       } else if (kind === 'starmap') {
         triggerStarMapRitual();
       } else if (kind === 'balloon') {
@@ -629,8 +817,9 @@ async function init() {
         audio.playChime(523.25 + (hit.object.userData.idx % 4) * 55);
         ui.showWhisper('رسالة البالون', BALLOON_NOTE, 5400);
       } else if (kind === 'lotus') {
-        world.triggerPondRipple(hit.uv);
+        world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
+        world.attractButterfliesToPoint(hit.point, 3.8);
         audio.playChime(659.25);
         const lt = secretById.get('lotus');
         unlockSecret('lotus');
@@ -642,7 +831,7 @@ async function init() {
           });
         }
       } else if (kind === 'pond') {
-        world.triggerPondRipple(hit.uv);
+        world.triggerPondRipple(hit.uv, hit.point);
         companions.attractKoiToPondPoint(hit.point);
         audio.playChime(392.0);
         ui.showWhisper('سمكات الكوي', UI_TEXT.pondWhisper, 4800);
@@ -650,10 +839,9 @@ async function init() {
       return;
     }
 
-    // Open sky tap: open wish drawer on Terrace (Vista 4) or launch gentle ambient sky lantern
     _raycaster.ray.at(9.5, _hitPt);
     world.setTouchPoint(_hitPt, 1.0);
-    if (currentVista === 4 && _hitPt.y > 1.4) {
+    if (currentVista === 5 && _hitPt.y > 1.4) {
       ui.openWishDrawer();
     } else if (_hitPt.y > 1.8) {
       world.launchLantern(_hitPt.x, Math.max(1.6, _hitPt.y), _hitPt.z);
@@ -661,11 +849,8 @@ async function init() {
     }
   });
 
-  canvas.addEventListener('pointercancel', () => {
-    pDown = null;
-  });
+  canvas.addEventListener('pointercancel', () => { pDown = null; });
 
-  // Responsive resize
   window.addEventListener('resize', () => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -682,7 +867,6 @@ async function init() {
     world.setPixelRatioUniform(dpr);
   });
 
-  // WebGL context loss / restore safety
   let contextLost = false;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -695,6 +879,7 @@ async function init() {
   });
   contextLostBtn.addEventListener('click', () => window.location.reload());
 
+  applyVistaLimits(0, false);
   syncHud();
   try {
     await renderer.compileAsync(scene, camera);
@@ -702,14 +887,6 @@ async function init() {
     loadingVeil.classList.add('is-hidden');
     loadingVeil.dataset.ready = 'true';
   }
-
-  // Opening warm cat welcome whisper gently guiding Naba to the first secret
-  setTimeout(() => {
-    const first = getNextSecret();
-    if (first && currentVista === 0 && !ui.isModalOpen()) {
-      ui.showWhisper(first.animalLabel, first.hint, 6800);
-    }
-  }, 1800);
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -726,7 +903,7 @@ async function init() {
     const elapsed = timer.getElapsed();
 
     if (glideActive) {
-      const k = 1 - Math.exp(-4.2 * realDt);
+      const k = 1 - Math.exp(-4.4 * realDt);
       camera.position.lerp(glidePos, k);
       controls.target.lerp(glideTarget, k);
       if (camera.position.distanceTo(glidePos) < 0.015 && controls.target.distanceTo(glideTarget) < 0.015) {
@@ -738,8 +915,8 @@ async function init() {
 
     controls.update();
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, -11, 11);
-    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.42, 14.0);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -18, 14);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.12, 14.0);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -20, 14);
     camera.position.y = Math.max(0.45, camera.position.y);
 
     const activePreset = PRESETS[world.state.presetId];
@@ -750,6 +927,7 @@ async function init() {
     rituals.setPreset(activePreset, ca);
     decor.update(elapsed, dt);
     rituals.update(elapsed, dt);
+    fireworks.update(elapsed, dt);
     cat.update(dt);
     companions.update(elapsed, dt);
     composer.render();
@@ -758,27 +936,49 @@ async function init() {
   requestAnimationFrame(frame);
 
   window.__WORLD_DEBUG__ = {
+    enterWorld: () => { ui.hideWelcomeGate(); audio.enable(); cat.preloadAudio(); syncAudioIcon(); },
     setVista: (i, instant = true) => setVista(i, instant),
     setPreset: (id, instant = true) => setPreset(id, instant),
     setZoom: (dist) => setZoomDistance(dist, true),
     setOverview: (instant = true) => setOverview(instant),
+    openGiftMacro: (instant = true) => { currentVista = 2; openGiftMacroFlow(instant); },
+    closeGift: () => closeGiftFlow(),
     toggleCandles: () => {
-      if (world.state.candlesLit) {
-        extinguishCandlesFlow();
-      } else {
-        world.relightCandles();
-        syncHud();
-      }
+      if (world.state.candlesLit) extinguishCandlesFlow();
+      else { world.relightCandles(); world.resetCakeCut(); syncDimForState(); syncHud(); }
       return world.state.candlesLit;
     },
     extinguishCandles: () => extinguishCandlesFlow(),
+    cutCake: () => cutCakeFlow(),
+    launchFireworks: () => launchFireworksFlow(),
+    previewFireworksNaba: () => {
+      currentVista = 5;
+      overviewActive = false;
+      world.setCeremonyDim(0.18);
+      decor.setDimFactor(0.18);
+      applyVistaLimits(5, true);
+      applyPose(FIREWORKS_POSE.pos, FIREWORKS_POSE.target, true);
+      world.snapButterfliesToFinale();
+      fireworks.debugSeek(5.2);
+      syncHud();
+    },
     triggerStarMap: () => triggerStarMapRitual(),
+    finishStarMapInstant: () => {
+      rituals.triggerStarMap();
+      rituals.finishRisingPaper();
+      currentVista = 4;
+      applyVistaLimits(4, true);
+      applyPose(STARMAP_SKY.pos, STARMAP_SKY.target, true);
+      unlockSecret('starmap');
+      syncHud();
+    },
+    showSkyMapPose: () => {
+      applyVistaLimits(4, true);
+      applyPose(STARMAP_SKY.pos, STARMAP_SKY.target, true);
+    },
     launchWish: (text = DEFAULT_WISH, mode = 'lantern') => launchWishFlow({ text, mode }),
     openAllProps: () => world.openAllProps(),
-    launchLantern: () => {
-      const lx = (Math.random() - 0.5) * 4.2;
-      world.launchLantern(lx, 2.2 + Math.random() * 0.9, -10.0 - Math.random() * 3.5);
-    },
+    followCat: () => followCatFlow(),
     getPresets: () => [...PRESET_ORDER],
     getStats: () => ({
       drawCalls: renderer.info.render.calls,
@@ -788,14 +988,21 @@ async function init() {
       preset: world.state.presetId,
       vista: currentVista,
       overview: overviewActive,
+      giftOpen: world.state.giftOpen,
       candlesLit: world.state.candlesLit,
+      cakeCut: world.isCakeCut(),
+      dimFactor: Number(world.state.dimFactor.toFixed(2)),
       discoveredCount: discovered.size,
       starMapOpen: rituals.isStarMapOpen(),
+      starMapState: rituals.getStarMapState(),
+      fireworks: fireworks.getDebugInfo(),
+      companions: companions.getDebugInfo(),
       hdrLoaded,
       catLoaded: cat.isLoaded(),
       catDebug: cat.getDebugInfo(),
       decorLoaded: decor.isLoaded(),
       decorCount: decor.getLoadedCount(),
+      welcomeOpen: ui.isWelcomeOpen(),
       cameraDistance: Number(camera.position.distanceTo(controls.target).toFixed(2)),
       viewport: [window.innerWidth, window.innerHeight]
     })
@@ -803,10 +1010,7 @@ async function init() {
 }
 
 init().catch((err) => {
-  console.error('World init failed:', err);
-  const btn = document.getElementById('context-lost-btn');
-  if (btn) {
-    btn.hidden = false;
-    btn.addEventListener('click', () => window.location.reload());
-  }
+  console.error('3D world init failed:', err);
+  const veil = document.getElementById('loading-veil');
+  if (veil) veil.classList.add('is-hidden');
 });

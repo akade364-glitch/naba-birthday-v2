@@ -20,6 +20,29 @@ function pawCycle(phase) {
   return { z: -0.105 + 0.21 * smoothstep(k), lift: 0.056 * Math.sin(Math.PI * k), stance: false };
 }
 
+function createHeartSpriteTexture() {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = '#F6A6B8';
+  ctx.shadowColor = 'rgba(246, 166, 184, 0.75)';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  ctx.moveTo(32, 52);
+  ctx.bezierCurveTo(10, 38, 6, 18, 20, 14);
+  ctx.bezierCurveTo(27, 12, 32, 18, 32, 23);
+  ctx.bezierCurveTo(32, 18, 37, 12, 44, 14);
+  ctx.bezierCurveTo(58, 18, 54, 38, 32, 52);
+  ctx.closePath();
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const FACE_DELTAS = {
   Jaw_M: new THREE.Vector3(-0.0019, -0.0040, 0.0),
   LipDn_M_M: new THREE.Vector3(-0.0211, -0.0031, 0.0),
@@ -275,12 +298,24 @@ function createSharedCatAudio(isAudioEnabled) {
     } catch {}
   }
 
-  return { playPurr, playMeow, preload: () => { const c = getCtx(); if (c) { ensureBuffer('purr', ['world-assets/cat_purr.ogg', 'world-assets/cat_purr.mp3'], c); ensureBuffer('meow', ['world-assets/cat_meow.ogg', 'world-assets/cat_meow.mp3'], c); } } };
+  return {
+    playPurr,
+    playMeow,
+    preload: () => {
+      const c = getCtx();
+      if (c) {
+        ensureBuffer('purr', ['world-assets/cat_purr.ogg', 'world-assets/cat_purr.mp3'], c);
+        ensureBuffer('meow', ['world-assets/cat_meow.ogg', 'world-assets/cat_meow.mp3'], c);
+      }
+    }
+  };
 }
 
 /**
- * Shared-scene 93-bone articulated 3D domestic cat (ZERO second WebGL context).
- * Reuses the existing CC BY 4.0 rigged GLB with ginger fur shader, scarf, crown, and IK gait.
+ * Shared-scene 93-bone articulated 3D domestic cat (Stage C enhanced).
+ * Full adorable behavior suite: SIT, WALK, PETTING, MEOW, WIND_BLOWN, DANCE,
+ * STRETCH (bow + yawn + tongue), GROOM (paw wash), JUMP (joyful hop arc), EAT, SLEEP,
+ * autonomous idle charm every 11-18s, floating 3D rose-gold hearts, and guideTo()!
  */
 export function createSharedCat({ scene, interactive, getGroundY, initialPos, maxAnisotropy = 4, isAudioEnabled }) {
   const catRoot = new THREE.Group();
@@ -293,13 +328,42 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   catRoot.add(visual);
 
   const hitProxy = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.45, 0.72),
+    new THREE.BoxGeometry(0.48, 0.48, 0.76),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   hitProxy.position.set(0, 0.24, 0);
   hitProxy.userData = { interact: 'cat' };
   catRoot.add(hitProxy);
   interactive.push(hitProxy);
+
+  // 8 floating 3D rose-gold / champagne hearts spawned on pet, guide, or cake celebration
+  const heartTex = createHeartSpriteTexture();
+  const hearts = [];
+  for (let i = 0; i < 8; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: heartTex,
+      color: i % 2 === 0 ? '#F9AFC2' : '#FFE4AE',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.11, 0.11, 1);
+    scene.add(sp);
+    hearts.push({ sprite: sp, mat, age: 99, ox: 0, oy: 0, oz: 0, vx: 0, phase: i * 1.3 });
+  }
+
+  function spawnHearts(count = 5) {
+    const n = Math.min(hearts.length, count);
+    for (let i = 0; i < n; i++) {
+      const h = hearts[i];
+      h.ox = catRoot.position.x + (Math.random() - 0.5) * 0.28;
+      h.oy = catRoot.position.y + 0.42;
+      h.oz = catRoot.position.z + (Math.random() - 0.5) * 0.24;
+      h.vx = (Math.random() - 0.5) * 0.18;
+      h.age = -i * 0.12;
+    }
+  }
 
   const audio = createSharedCatAudio(isAudioEnabled);
   const bonesByName = new Map();
@@ -327,18 +391,20 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   let walking = false;
   const walkGoal = new THREE.Vector3().copy(catRoot.position);
   let lookAtPoint = new THREE.Vector3(0.95, 2.25, 13.9);
-  const walkSpeed = 1.65;
+  const walkSpeed = 1.75;
   let nextBlinkAt = 2.6 + Math.random() * 2.2;
   let blinkProg = -1;
   let nextTwitchAt = 3.4 + Math.random() * 3.0;
   let twitchProg = -1;
+  let nextIdleCharmAt = 11.5 + Math.random() * 6.5;
   let curMouthOpen = 0;
   let curTongueOut = 0;
   let curEyeClose = 0;
   let curHappy = 0;
   let curGrumpy = 0;
 
-  const w = { walk: 0, sit: 1, pet: 0, meow: 0, wind: 0, dance: 0 };
+  const jumpArc = { active: false, t: 0, dur: 0.62 };
+  const w = { walk: 0, sit: 1, pet: 0, meow: 0, wind: 0, dance: 0, stretch: 0, groom: 0, jump: 0, eat: 0, sleep: 0 };
 
   const boneByPrefix = (prefix) => {
     for (const [k, b] of bonesByName) if (k.startsWith(prefix)) return b;
@@ -487,12 +553,12 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
             '#include <dithering_fragment>',
             `vec3 vN = normalize(normal);
             vec3 vV = normalize(vViewPosition);
-            float rimF = pow(1.0 - max(dot(vN, vV), 0.0), 3.0);
+            float rimF = pow(max(0.0, 1.0 - max(dot(vN, vV), 0.0)), 3.0);
             gl_FragColor.rgb += rimF * 0.26 * vec3(1.0, 0.86, 0.66);
             #include <dithering_fragment>`
           );
         };
-        mat.customProgramCacheKey = () => 'naba-shared-cat-ginger-v2';
+        mat.customProgramCacheKey = () => 'naba-shared-cat-ginger-v3';
         mat.needsUpdate = true;
       }
     });
@@ -588,8 +654,10 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
   function setState(nextState) {
     state = nextState;
     stateTime = 0;
-    if (nextState === 'PETTING') audio.playPurr(2200);
+    if (nextState === 'PETTING') { audio.playPurr(2200); spawnHearts(5); }
     if (nextState === 'MEOW') audio.playMeow();
+    if (nextState === 'JUMP') { jumpArc.active = true; jumpArc.t = 0; spawnHearts(4); }
+    if (nextState === 'DANCE') spawnHearts(6);
   }
 
   function walkTo(vec3, nextArriveState = 'SIT', nextLookAt = null) {
@@ -602,6 +670,15 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     stateTime = 0;
   }
 
+  function guideTo(anchorVec, nextLookAt = null) {
+    if (!anchorVec) return;
+    audio.playMeow();
+    jumpArc.active = true;
+    jumpArc.t = 0;
+    spawnHearts(4);
+    walkTo(anchorVec, 'MEOW', nextLookAt);
+  }
+
   function pet() {
     walking = false;
     setState('PETTING');
@@ -612,19 +689,67 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     setState('WIND_BLOWN');
   }
 
+  function celebrate() {
+    walking = false;
+    setState('DANCE');
+  }
+
   function lookAt(vec3) {
     if (vec3) lookAtPoint.copy(vec3);
   }
 
   function update(dt) {
+    // Update floating hearts even if cat finishes loading slightly after frame 0
+    hearts.forEach((h) => {
+      if (h.age < 2.2) {
+        h.age += dt;
+        if (h.age > 0) {
+          const f = h.age / 2.2;
+          h.sprite.position.set(
+            h.ox + h.vx * f + Math.sin(clock * 3.4 + h.phase) * 0.08 * f,
+            h.oy + f * 0.72,
+            h.oz + Math.cos(clock * 2.5 + h.phase) * 0.06 * f
+          );
+          h.mat.opacity = Math.sin(f * Math.PI) * 0.92;
+          const sc = 0.09 + Math.sin(f * Math.PI) * 0.045;
+          h.sprite.scale.set(sc, sc, 1);
+        }
+      } else {
+        h.mat.opacity = 0;
+      }
+    });
+
     if (!loaded) return;
     clock += dt;
     stateTime += dt;
 
+    // Timed behavior transitions
     if (state === 'PETTING' && stateTime > 2.4) setState('SIT');
     if (state === 'MEOW' && stateTime > 1.35) setState('SIT');
     if (state === 'WIND_BLOWN' && stateTime > 1.65) setState('DANCE');
-    if (state === 'DANCE' && stateTime > 2.8) setState('SIT');
+    if (state === 'DANCE' && stateTime > 3.2) setState('SIT');
+    if (state === 'STRETCH' && stateTime > 3.8) setState('SIT');
+    if (state === 'GROOM' && stateTime > 3.2) setState('SIT');
+    if (state === 'EAT' && stateTime > 4.2) setState('SIT');
+    if (state === 'SLEEP' && stateTime > 7.5) setState('STRETCH');
+
+    // Autonomous cute idle charm every 11-18s while sitting calmly
+    if (!walking && state === 'SIT' && clock >= nextIdleCharmAt) {
+      nextIdleCharmAt = clock + 11.0 + Math.random() * 7.0;
+      const roll = Math.random();
+      if (roll < 0.34) setState('STRETCH');
+      else if (roll < 0.68) setState('GROOM');
+      else if (roll < 0.88) setState('JUMP');
+      else setState('SLEEP');
+    }
+
+    if (jumpArc.active) {
+      jumpArc.t += dt / jumpArc.dur;
+      if (jumpArc.t >= 1) {
+        jumpArc.active = false;
+        if (state === 'JUMP') setState('SIT');
+      }
+    }
 
     let isMoving = false;
     if (walking) {
@@ -644,7 +769,7 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
         walking = false;
         setState(arriveState);
       }
-    } else if (lookAtPoint) {
+    } else if (lookAtPoint && state !== 'SLEEP') {
       const lx = lookAtPoint.x - catRoot.position.x;
       const lz = lookAtPoint.z - catRoot.position.z;
       if (lx * lx + lz * lz > 0.04) {
@@ -654,19 +779,25 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
       }
     }
 
-    // Keep paws strictly grounded on pavilion deck, stairs, or terrain!
+    // Keep paws strictly grounded + add joyful jump parabolic lift
+    const jumpHeight = jumpArc.active ? Math.sin(clamp(jumpArc.t, 0, 1) * Math.PI) * 0.24 : 0;
     if (getGroundY) {
-      const targetY = getGroundY(catRoot.position.x, catRoot.position.z);
-      catRoot.position.y = damp(catRoot.position.y, targetY, 12, dt);
+      const targetY = getGroundY(catRoot.position.x, catRoot.position.z) + jumpHeight;
+      catRoot.position.y = damp(catRoot.position.y, targetY, jumpArc.active ? 22 : 12, dt);
     }
 
     const br = 7.2;
     w.walk = damp(w.walk, isMoving ? 1 : 0, br, dt);
-    w.sit = damp(w.sit, state === 'SIT' ? 1 : 0, br, dt);
+    w.sit = damp(w.sit, state === 'SIT' || state === 'GROOM' ? 1 : 0, br, dt);
     w.pet = damp(w.pet, state === 'PETTING' ? 1 : 0, br, dt);
     w.meow = damp(w.meow, state === 'MEOW' ? 1 : 0, 12, dt);
     w.wind = damp(w.wind, state === 'WIND_BLOWN' ? 1 : 0, br, dt);
     w.dance = damp(w.dance, state === 'DANCE' ? 1 : 0, br, dt);
+    w.stretch = damp(w.stretch, state === 'STRETCH' ? 1 : 0, 5.5, dt);
+    w.groom = damp(w.groom, state === 'GROOM' ? 1 : 0, 6.2, dt);
+    w.jump = damp(w.jump, jumpArc.active ? 1 : 0, 12, dt);
+    w.eat = damp(w.eat, state === 'EAT' ? 1 : 0, 6.2, dt);
+    w.sleep = damp(w.sleep, state === 'SLEEP' ? 1 : 0, 3.8, dt);
 
     for (const r of rest) {
       r.bone.position.copy(r.p);
@@ -697,38 +828,71 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
       return Math.sin(twitchProg * Math.PI * 2) * 0.22;
     })() : 0;
 
+    // Pose cycle waves (ported directly from cat-rig-3d.js)
+    const strCycle = (stateTime % 4.0) / 4.0;
+    const strBow = w.stretch * Math.sin(clamp(strCycle / 0.85, 0, 1) * Math.PI);
+    const strYawn = w.stretch * Math.max(0, Math.sin(clamp((strCycle - 0.18) / 0.45, 0, 1) * Math.PI));
+    const eatWave = Math.sin(clock * 7.8) * 0.5 + 0.5;
+    const eatLick = Math.max(0, Math.sin(clock * 9.5));
+    const groomWave = Math.sin(clock * 6.8) * 0.5 + 0.5;
     const dBeat = clock * 7.2;
     const dHop = Math.abs(Math.sin(dBeat)) * w.dance;
     const dSway = Math.sin(dBeat * 0.5) * w.dance;
-    const breath = Math.sin(clock * 2.2) * 0.004;
+    const breathFreq = w.sleep > 0.3 ? 1.65 : 2.3;
+    const breathAmp = w.sleep > 0.3 ? 0.0085 : 0.004;
+    const breath = Math.sin(clock * breathFreq) * breathAmp;
 
     if (rootBone) {
       const pelvis = vPoint(rootBone);
-      pelvis.y -= w.sit * 0.22 + w.wind * 0.08;
+      pelvis.y -= w.sleep * 0.255 + w.sit * 0.22 + w.wind * 0.08 + w.eat * 0.04;
+      pelvis.y -= strBow * 0.025;
       pelvis.y += breath + Math.sin(phase * TAU * 2) * 0.009 * w.walk + dHop * 0.055;
       setVPoint(rootBone, pelvis);
-      turnVisual(rootBone, -w.sit * 0.36, 0, Math.sin(phase * TAU) * 0.025 * w.walk + dSway * 0.09);
+      const airSlope = jumpArc.active ? (1 - 2 * clamp(jumpArc.t, 0, 1)) : 0;
+      const rootPitch = -w.sit * 0.36 + w.sleep * 0.05 + strBow * 0.34 + w.eat * 0.08 - w.jump * airSlope * 0.32;
+      const rootRoll = Math.sin(phase * TAU) * 0.025 * w.walk + w.sleep * -0.04 + dSway * 0.09;
+      turnVisual(rootBone, rootPitch, w.sleep * 0.14, rootRoll);
     }
 
     ['RootPart1_M_', 'RootPart2_M_', 'Spine1_M_', 'Spine2_M_', 'Spine3_M_'].forEach((prefix, i) => {
       const b = boneByPrefix(prefix);
-      turnVisual(b, -w.sit * 0.02 + w.meow * -0.055 + w.pet * -0.035, Math.sin(phase * TAU - i * 0.4) * 0.02 * w.walk + dSway * 0.05, 0);
+      const spBreath = breath * 1.6 * (i === 2 || i === 3 ? 1 : 0.4);
+      const spPitch = -w.sit * 0.02 + strBow * (i < 2 ? 0.04 : 0.09) + w.meow * -0.055 + w.eat * 0.045 + w.sleep * 0.03 - spBreath + w.pet * -0.035;
+      const spYaw = w.sleep * 0.075 + Math.sin(phase * TAU - i * 0.4) * 0.02 * w.walk + dSway * 0.05;
+      turnVisual(b, spPitch, spYaw, 0);
     });
 
-    const neckPitch = w.sit * 0.26 + w.pet * -0.14 + w.wind * 0.22 + Math.sin(clock * 0.8) * 0.02;
-    const neckYaw = -headRestYawOffset * 0.55 + dSway * 0.12;
-    turnLocalHeading(neckBone, neckPitch * 0.65, neckYaw * 0.6, 0, 0);
-    turnLocalHeading(neck2Bone, neckPitch * 0.42, neckYaw * 0.4, w.pet * 0.12, neckYaw * 0.6);
+    const bodyYaw = w.sleep * (0.14 + 0.075 * 5);
+    const neckPitch =
+      w.sit * 0.26 +
+      w.eat * (0.50 + eatWave * 0.08) +
+      w.groom * (0.34 + groomWave * 0.08) +
+      w.sleep * 0.56 +
+      strBow * -0.26 +
+      w.pet * -0.14 +
+      w.wind * 0.22 +
+      Math.sin(clock * 0.8) * 0.02;
+    const neckYaw = -headRestYawOffset * 0.55 + w.sleep * 0.20 + w.groom * 0.18 + dSway * 0.12;
+    turnLocalHeading(neckBone, neckPitch * 0.65, neckYaw * 0.6, 0, bodyYaw);
+    turnLocalHeading(neck2Bone, neckPitch * 0.42, neckYaw * 0.4, w.pet * 0.12, bodyYaw + neckYaw * 0.6);
 
-    const headPitch = w.sit * 0.14 + w.pet * (-0.12 + Math.sin(clock * 3.8) * 0.06) + w.meow * -0.16;
-    const headYaw = -headRestYawOffset * 0.48 + dSway * -0.16;
-    const headRoll = w.pet * 0.18 + dSway * 0.15;
-    turnLocalHeading(skullBone, headPitch, headYaw, headRoll, neckYaw);
+    const headPitch =
+      w.sit * 0.14 +
+      w.eat * (0.26 + eatWave * 0.12) +
+      w.groom * (0.28 + groomWave * 0.12) +
+      w.sleep * 0.30 +
+      strBow * -0.18 +
+      w.pet * (-0.12 + Math.sin(clock * 3.8) * 0.06) +
+      w.meow * -0.16;
+    const headYaw = -headRestYawOffset * 0.48 + w.sleep * 0.18 + dSway * -0.16;
+    const headRoll = w.pet * 0.18 + dSway * 0.15 + w.sleep * -0.22;
+    turnLocalHeading(skullBone, headPitch, headYaw, headRoll, bodyYaw + neckYaw);
 
-    const tailDownW = clamp(w.sit * 0.78, 0, 1);
+    const tailDownW = clamp(w.sleep + w.sit * 0.78, 0, 1);
     const downPitch = [-1.04, -0.25, -0.55, -0.12, 0.42, 0.0];
     tailBones.forEach((b, i) => {
-      turnVisual(b, (w.pet * -0.11 + w.wind * 0.24) * (1 - tailDownW) + (downPitch[i] || 0) * tailDownW, 0, 0);
+      const tPitch = (w.pet * -0.11 + strBow * -0.14 + w.wind * 0.24) * (1 - tailDownW) + (downPitch[i] || 0) * tailDownW;
+      turnVisual(b, tPitch, 0, 0);
     });
     tailBones.forEach((b, i) => {
       const wave = Math.sin(clock * (w.pet > 0.3 || w.dance > 0.3 ? 4.8 : 1.55) - i * 0.48);
@@ -736,35 +900,50 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     });
 
     const earFlat = w.wind * 0.55;
-    const earAlert = w.meow * -0.16 + w.pet * 0.10;
+    const earAlert = w.meow * -0.16 + w.pet * 0.10 + w.eat * 0.08;
     turnVisual(boneByPrefix('Ear1_R_L_'), -earFlat + earAlert, twitch * -0.9, -w.wind * 0.2);
     turnVisual(boneByPrefix('Ear1_R_R_'), -earFlat + earAlert, twitch * 0.8, w.wind * 0.2);
 
-    const foldAll = clamp(w.sit * 0.5, 0, 1);
+    const foldAll = clamp(w.sit * 0.5 + w.sleep * 0.85, 0, 1);
     for (const leg of chains) {
       const target = leg.home.clone();
       const cyc = pawCycle(phase + leg.offset);
       target.z += cyc.z * w.walk;
       target.y += cyc.lift * w.walk;
       if (leg.hind) {
-        target.x += leg.side * (w.sit * 0.025);
-        target.z += w.sit * 0.08;
+        target.x += leg.side * (w.sit * 0.025 + w.sleep * 0.03);
+        target.z += w.sit * 0.08 + w.sleep * 0.10;
       } else {
         target.z -= w.sit * 0.045;
+        // Stretch extends front paws forward; Groom lifts right paw near cheek
+        if (w.stretch > 0.02) {
+          target.z += strBow * 0.16;
+          target.y -= strBow * 0.015;
+        }
+        if (w.groom > 0.02 && leg.side === 1) {
+          target.y += w.groom * (0.14 + groomWave * 0.05);
+          target.z += w.groom * 0.08;
+          target.x -= w.groom * 0.03;
+        }
         if (w.dance > 0.02) {
           const waveArm = Math.max(0, Math.sin(dBeat + (leg.side === 1 ? 0 : Math.PI)));
           target.y += w.dance * waveArm * 0.14;
           target.z += w.dance * waveArm * 0.08;
         }
       }
-      solveLegIK(leg, target, leg.hind ? foldAll : 0);
+      solveLegIK(leg, target, leg.hind ? foldAll : w.sleep * 0.72);
     }
 
-    const tMouth = w.meow * (0.95 * Math.sin(clamp(stateTime / 0.85, 0, 1) * Math.PI));
-    const tEyeClose = Math.max(blink, w.wind * 0.48);
-    const tHappy = clamp(w.pet * 1.0 + w.dance * 0.88, 0, 1);
+    const tMouth = Math.max(
+      w.meow * (0.95 * Math.sin(clamp(stateTime / 0.85, 0, 1) * Math.PI)),
+      strYawn * 1.15,
+      w.eat * eatWave * 0.42
+    );
+    const tTongue = Math.max(strYawn * 0.75, w.eat * eatLick * 0.65, w.groom * groomWave * 0.55);
+    const tEyeClose = Math.max(blink, w.wind * 0.48, w.sleep * 1.0, strYawn * 0.7);
+    const tHappy = clamp(w.pet * 1.0 + w.dance * 0.88 + w.groom * 0.35 + w.eat * 0.4, 0, 1);
     curMouthOpen = damp(curMouthOpen, tMouth, 14, dt);
-    curTongueOut = damp(curTongueOut, 0, 14, dt);
+    curTongueOut = damp(curTongueOut, tTongue, 14, dt);
     curEyeClose = damp(curEyeClose, tEyeClose, 18, dt);
     curHappy = damp(curHappy, tHappy, 10, dt);
     curGrumpy = damp(curGrumpy, w.wind * 0.4, 10, dt);
@@ -793,7 +972,10 @@ export function createSharedCat({ scene, interactive, getGroundY, initialPos, ma
     isLoaded: () => loaded,
     setState,
     walkTo,
+    guideTo,
     pet,
+    celebrate,
+    spawnHearts,
     reactToWind,
     lookAt,
     preloadAudio: () => audio.preload(),

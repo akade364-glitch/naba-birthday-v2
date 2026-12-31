@@ -12,11 +12,25 @@ export function createWorldAudio() {
   let musicBoxStep = 0;
   let musicBoxPlaying = false;
 
-  // Delicate celesta birthday waltz (Hz)
-  const MUSIC_BOX_NOTES = [
-    523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
-    659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25, 587.33
+  // 3 delicate celesta music-box melodies (Hz)
+  const MUSIC_BOX_MELODIES = [
+    // 0: رقصة القمر (Birthday waltz)
+    [
+      523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
+      659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25, 587.33
+    ],
+    // 1: نجوم كانون (Winter lullaby arpeggio)
+    [
+      392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 523.25,
+      440.00, 523.25, 659.25, 880.00, 783.99, 659.25, 587.33, 493.88
+    ],
+    // 2: وردة نبأ (Sweet music-box serenade)
+    [
+      659.25, 783.99, 880.00, 783.99, 1046.50, 880.00, 783.99, 659.25,
+      587.33, 659.25, 783.99, 659.25, 523.25, 587.33, 659.25, 523.25
+    ]
   ];
+  let musicBoxMelodyIdx = 0;
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -83,16 +97,29 @@ export function createWorldAudio() {
     o1.stop(now + 1.6); o2.stop(now + 0.7);
   }
 
+  function getActiveMelody() {
+    return MUSIC_BOX_MELODIES[musicBoxMelodyIdx] || MUSIC_BOX_MELODIES[0];
+  }
+
   function startMusicBoxTimer() {
     stopMusicBoxTimer();
     if (!enabled || !musicBoxPlaying) return;
-    triggerCelestaNote(MUSIC_BOX_NOTES[musicBoxStep % MUSIC_BOX_NOTES.length]);
+    const notes = getActiveMelody();
+    triggerCelestaNote(notes[musicBoxStep % notes.length]);
     musicBoxStep++;
     musicBoxTimer = setInterval(() => {
       if (!enabled || !musicBoxPlaying || document.hidden) return;
-      triggerCelestaNote(MUSIC_BOX_NOTES[musicBoxStep % MUSIC_BOX_NOTES.length]);
+      const cur = getActiveMelody();
+      triggerCelestaNote(cur[musicBoxStep % cur.length]);
       musicBoxStep++;
     }, 520);
+  }
+
+  function setMusicBoxMelody(idx) {
+    musicBoxMelodyIdx = ((Number(idx) || 0) % MUSIC_BOX_MELODIES.length + MUSIC_BOX_MELODIES.length) % MUSIC_BOX_MELODIES.length;
+    musicBoxStep = 0;
+    if (musicBoxPlaying && enabled) startMusicBoxTimer();
+    return musicBoxMelodyIdx;
   }
 
   function playMusicBox(on) {
@@ -104,11 +131,11 @@ export function createWorldAudio() {
     }
   }
 
-  function toggle() {
+  function setEnabled(next) {
     ensureContext();
     if (!ctx) return false;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    enabled = !enabled;
+    enabled = !!next;
     if (enabled) {
       startPad();
       if (musicBoxPlaying) startMusicBoxTimer();
@@ -120,6 +147,14 @@ export function createWorldAudio() {
     masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
     masterGain.gain.exponentialRampToValueAtTime(enabled ? 0.55 : 0.0001, now + 0.35);
     return enabled;
+  }
+
+  function enable() {
+    return setEnabled(true);
+  }
+
+  function toggle() {
+    return setEnabled(!enabled);
   }
 
   function playChime(pitch = 587.33) {
@@ -189,6 +224,80 @@ export function createWorldAudio() {
     });
   }
 
+  function playStarSparkle(pitchIdx = 0) {
+    if (!enabled || !ctx) return;
+    const pent = [659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+    const freq = pent[Math.abs(Math.floor(pitchIdx)) % pent.length];
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.065, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    o.connect(g); g.connect(masterGain);
+    o.start(now); o.stop(now + 0.75);
+  }
+
+  function playSliceSound() {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1480, now);
+    o.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.09, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    o.connect(g); g.connect(masterGain);
+    o.start(now); o.stop(now + 0.36);
+    setTimeout(() => playChime(523.25), 90);
+    setTimeout(() => playChime(659.25), 180);
+  }
+
+  function playFireworkBurst(isHero = false) {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    // Soft warm low bloom pop
+    const boom = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(isHero ? 140 : 118, now);
+    boom.frequency.exponentialRampToValueAtTime(34, now + (isHero ? 0.52 : 0.34));
+    bGain.gain.setValueAtTime(0.0001, now);
+    bGain.gain.exponentialRampToValueAtTime(isHero ? 0.28 : 0.18, now + 0.015);
+    bGain.gain.exponentialRampToValueAtTime(0.0001, now + (isHero ? 0.56 : 0.38));
+    boom.connect(bGain); bGain.connect(masterGain);
+    boom.start(now); boom.stop(now + 0.6);
+
+    // Filtered crackle tail
+    const dur = isHero ? 0.85 : 0.52;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = isHero ? 1850 : 1400;
+    bp.Q.value = 0.8;
+    const nGain = ctx.createGain();
+    nGain.gain.value = isHero ? 0.16 : 0.09;
+    noise.connect(bp); bp.connect(nGain); nGain.connect(masterGain);
+    noise.start(now);
+
+    if (isHero) {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+        setTimeout(() => playChime(f), 110 + idx * 95);
+      });
+    }
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) {
@@ -201,13 +310,19 @@ export function createWorldAudio() {
   });
 
   return {
+    enable,
     toggle,
     isEnabled: () => enabled,
     playChime,
     playWhoosh,
     playLanternArp,
     playBirdChirp,
-    playMusicBox
+    playMusicBox,
+    setMusicBoxMelody,
+    getMusicBoxMelody: () => musicBoxMelodyIdx,
+    playFireworkBurst,
+    playSliceSound,
+    playStarSparkle
   };
 }
 

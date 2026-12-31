@@ -10,11 +10,14 @@ export function loadWorldDecor({ scene, preset, createHeroTulipBouquet, maxAniso
   const loader = new GLTFLoader();
   const aniso = Math.min(Math.max(1, maxAnisotropy), 8);
   const consoleTopAnchor = new THREE.Vector3(2.75, 1.08, -2.85);
+  const BASE_CHANDELIER_INTENSITY = 1.8;
   const state = {
     loaded: false,
     loadedCount: 0,
     chandelierPivot: null,
     chandelierLight: null,
+    dimTarget: 0,
+    dimCurrent: 0,
     flameMats: []
   };
   const _col = new THREE.Color();
@@ -161,15 +164,26 @@ export function loadWorldDecor({ scene, preset, createHeroTulipBouquet, maxAniso
     }
   }
 
-  function update(elapsed) {
+  function setDimFactor(factor = 0) {
+    state.dimTarget = THREE.MathUtils.clamp(Number(factor) || 0, -0.25, 1.0);
+  }
+
+  function update(elapsed, dt = 0.016) {
     if (state.chandelierPivot) {
       state.chandelierPivot.rotation.z = Math.sin(elapsed * 0.52) * 0.018;
       state.chandelierPivot.rotation.x = Math.cos(elapsed * 0.41) * 0.012;
     }
+    state.dimCurrent += (state.dimTarget - state.dimCurrent) * (1 - Math.exp(-3.2 * Math.max(0.001, dt)));
+    const mult = THREE.MathUtils.clamp(1.0 - state.dimCurrent * 0.85, 0.14, 1.25);
+    if (state.chandelierLight) {
+      state.chandelierLight.intensity = BASE_CHANDELIER_INTENSITY * mult;
+    }
     const lean = Math.sin(elapsed * 1.15) * 0.016;
+    const flameLit = THREE.MathUtils.clamp(1.0 - state.dimCurrent * 0.72, 0.22, 1.1);
     for (let i = 0; i < state.flameMats.length; i++) {
       state.flameMats[i].uniforms.uTime.value = elapsed;
       state.flameMats[i].uniforms.uWindLean.value = lean;
+      state.flameMats[i].uniforms.uLit.value = flameLit;
     }
   }
 
@@ -177,6 +191,7 @@ export function loadWorldDecor({ scene, preset, createHeroTulipBouquet, maxAniso
     ready,
     update,
     setPreset,
+    setDimFactor,
     consoleTopAnchor,
     isLoaded: () => state.loaded,
     getLoadedCount: () => state.loadedCount

@@ -289,63 +289,263 @@ export function createButterflyWingTexture() {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, s, s);
 
-  const drawShape = () => {
+  const traceForewing = () => {
     ctx.beginPath();
-    // Graceful swept forewing
-    ctx.moveTo(8, 126);
-    ctx.bezierCurveTo(26, 22, 168, 4, 236, 46);
-    ctx.bezierCurveTo(256, 78, 212, 134, 134, 136);
-    ctx.lineTo(18, 132);
-    // Tapered hindwing
-    ctx.moveTo(12, 132);
-    ctx.bezierCurveTo(96, 136, 174, 152, 166, 198);
-    ctx.bezierCurveTo(156, 234, 118, 244, 96, 238);
-    ctx.lineTo(84, 248);
-    ctx.bezierCurveTo(56, 224, 26, 188, 12, 132);
+    ctx.moveTo(6, 126);
+    ctx.bezierCurveTo(22, 28, 148, 2, 232, 42);
+    ctx.bezierCurveTo(256, 58, 246, 92, 218, 108);
+    ctx.bezierCurveTo(192, 124, 152, 134, 106, 132);
+    ctx.lineTo(14, 130);
+    ctx.closePath();
+  };
+  const traceHindwing = () => {
+    ctx.beginPath();
+    ctx.moveTo(10, 132);
+    ctx.bezierCurveTo(92, 130, 174, 144, 178, 182);
+    ctx.bezierCurveTo(182, 206, 154, 218, 142, 224);
+    ctx.bezierCurveTo(132, 244, 104, 250, 92, 234);
+    ctx.bezierCurveTo(68, 244, 38, 210, 10, 132);
     ctx.closePath();
   };
 
-  ctx.save();
-  drawShape();
-  const g = ctx.createRadialGradient(42, 118, 10, 118, 114, 198);
-  g.addColorStop(0, 'rgba(255, 246, 228, 0.94)');
-  g.addColorStop(0.52, 'rgba(232, 202, 168, 0.78)');
-  g.addColorStop(0.80, 'rgba(182, 134, 108, 0.72)');
-  g.addColorStop(1, 'rgba(42, 26, 22, 0.88)');
-  ctx.fillStyle = g;
-  ctx.fill();
+  [traceForewing, traceHindwing].forEach((trace, wIdx) => {
+    ctx.save();
+    trace();
+    const g = ctx.createRadialGradient(34, wIdx === 0 ? 114 : 148, 8, 122, wIdx === 0 ? 86 : 186, 198);
+    g.addColorStop(0.0, 'rgba(255, 252, 246, 0.96)');
+    g.addColorStop(0.45, 'rgba(250, 228, 222, 0.86)');
+    g.addColorStop(0.78, 'rgba(232, 192, 186, 0.80)');
+    g.addColorStop(1.0, 'rgba(130, 88, 92, 0.86)');
+    ctx.fillStyle = g;
+    ctx.fill();
 
-  ctx.clip();
-  // Dark velvet outer wing rim
-  drawShape();
-  ctx.strokeStyle = 'rgba(36, 22, 18, 0.88)';
-  ctx.lineWidth = 14;
-  ctx.stroke();
-
-  // Delicate golden silk veins
-  ctx.strokeStyle = 'rgba(236, 196, 128, 0.62)';
-  ctx.lineWidth = 1.6;
-  [
-    [12, 126, 112, 46, 222, 52],
-    [14, 128, 124, 74, 228, 86],
-    [14, 130, 112, 104, 188, 118],
-    [14, 132, 88, 158, 154, 190],
-    [14, 134, 58, 174, 92, 226]
-  ].forEach(([x0, y0, cx, cy, x1, y1]) => {
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.clip();
+    // Delicate satin rose-velvet scalloped rim
+    trace();
+    ctx.strokeStyle = 'rgba(116, 74, 80, 0.82)';
+    ctx.lineWidth = 10;
     ctx.stroke();
+
+    // Iridescent lace highlight inside rim
+    trace();
+    ctx.strokeStyle = 'rgba(255, 244, 224, 0.56)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([4, 7]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Fine golden filigree veins
+    ctx.strokeStyle = 'rgba(244, 208, 148, 0.68)';
+    ctx.lineWidth = 1.5;
+    const veins = wIdx === 0
+      ? [
+        [10, 126, 98, 42, 218, 44],
+        [12, 126, 118, 66, 232, 74],
+        [12, 128, 114, 92, 208, 102],
+        [12, 128, 88, 112, 152, 124]
+      ]
+      : [
+        [12, 134, 96, 154, 168, 178],
+        [12, 136, 78, 178, 142, 214],
+        [12, 136, 52, 192, 96, 228]
+      ];
+    veins.forEach(([x0, y0, cx, cy, x1, y1]) => {
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+    });
+    ctx.restore();
   });
 
-  // Tiny pearlescent edge spots inside dark rim
-  ctx.fillStyle = 'rgba(255, 244, 224, 0.78)';
-  [[214, 62, 3.6], [220, 82, 3.0], [198, 106, 2.8], [148, 182, 3.0], [124, 212, 2.6]].forEach(([px, py, pr]) => {
+  // Pearlescent wing lace dots
+  ctx.fillStyle = 'rgba(255, 250, 242, 0.88)';
+  [[212, 54, 3.8], [224, 74, 3.2], [202, 98, 2.8], [156, 178, 3.2], [126, 214, 2.8], [94, 228, 2.4]].forEach(([px, py, pr]) => {
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.fill();
   });
-  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Sharp astronomical 4-point diamond star flare (zero cloudy bloom bloat).
+ */
+export function createStarSparkleTexture() {
+  const s = 128;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, s, s);
+  const half = s / 2;
+
+  // Tight crisp core halo
+  const core = ctx.createRadialGradient(half, half, 0, half, half, s * 0.24);
+  core.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  core.addColorStop(0.22, 'rgba(255, 246, 220, 0.86)');
+  core.addColorStop(0.55, 'rgba(255, 228, 175, 0.16)');
+  core.addColorStop(1.0, 'rgba(255, 220, 160, 0.0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(half, half, s * 0.24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Razor-thin orthogonal diffraction spikes
+  const drawSpike = (dx, dy, len, width) => {
+    const g = ctx.createLinearGradient(half, half, half + dx * len, half + dy * len);
+    g.addColorStop(0, 'rgba(255, 252, 240, 0.96)');
+    g.addColorStop(0.35, 'rgba(255, 236, 192, 0.42)');
+    g.addColorStop(1, 'rgba(255, 228, 170, 0.0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(half - dy * width, half + dx * width);
+    ctx.lineTo(half + dx * len, half + dy * len);
+    ctx.lineTo(half + dy * width, half - dx * width);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawSpike(1, 0, 56, 2.4);
+  drawSpike(-1, 0, 56, 2.4);
+  drawSpike(0, 1, 56, 2.4);
+  drawSpike(0, -1, 56, 2.4);
+  drawSpike(0.707, 0.707, 26, 1.2);
+  drawSpike(-0.707, 0.707, 26, 1.2);
+  drawSpike(0.707, -0.707, 26, 1.2);
+  drawSpike(-0.707, -0.707, 26, 1.2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Mottled pearl/coral/amber overlapping koi carp scale texture (256x128).
+ */
+export function createKoiScaleTexture() {
+  const w = 256, h = 128;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const rng = seededRand(6161);
+
+  ctx.fillStyle = '#FBF6EE';
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft calico dorsal spots (luminance-balanced so material tint shines through)
+  for (let i = 0; i < 12; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const r = 18 + rng() * 34;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    const warm = rng() < 0.65;
+    g.addColorStop(0, warm ? 'rgba(232, 118, 72, 0.78)' : 'rgba(248, 226, 168, 0.65)');
+    g.addColorStop(1, 'rgba(255, 246, 232, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Overlapping translucent fish scales
+  ctx.strokeStyle = 'rgba(196, 146, 108, 0.28)';
+  ctx.lineWidth = 1.2;
+  const rx = 14, ry = 10;
+  for (let row = -1; row < h / ry + 2; row++) {
+    const ox = (row % 2) * (rx * 0.5);
+    for (let col = -1; col < w / rx + 2; col++) {
+      ctx.beginPath();
+      ctx.arc(col * rx + ox, row * ry, 7.5, Math.PI * 0.12, Math.PI * 0.88);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/**
+ * Layered vanilla sponge, rose-berry jam, and buttercream cake cross-section texture (256x256).
+ */
+export function createCakeSliceTexture() {
+  const s = 256;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rng = seededRand(2727);
+
+  // Outer frosting border
+  ctx.fillStyle = '#F7EFE4';
+  ctx.fillRect(0, 0, s, s);
+
+  const drawSponge = (y0, h) => {
+    ctx.fillStyle = '#ECCD9B';
+    ctx.fillRect(10, y0, s - 20, h);
+    for (let i = 0; i < 420; i++) {
+      const px = 12 + rng() * (s - 24);
+      const py = y0 + 2 + rng() * (h - 4);
+      ctx.fillStyle = rng() < 0.5 ? 'rgba(202, 152, 92, 0.34)' : 'rgba(255, 240, 206, 0.36)';
+      ctx.fillRect(px, py, 2 + rng() * 2.5, 2 + rng() * 2);
+    }
+  };
+  const drawFilling = (y0, h, col) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(10, y0, s - 20, h);
+  };
+
+  drawSponge(22, 62);
+  drawFilling(84, 16, '#FBF6EE');
+  drawFilling(100, 12, '#C85E74');
+  drawSponge(112, 64);
+  drawFilling(176, 14, '#FBF6EE');
+  drawFilling(190, 10, '#D46E82');
+  drawSponge(200, 44);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Engraved gold-bordered inner lid keepsake plaque for Gift #1 (512x192).
+ */
+export function createEngravedPlaqueTexture() {
+  const w = 512, h = 192;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#EFE0BE');
+  g.addColorStop(0.5, '#E7CFA1');
+  g.addColorStop(1, '#DFC292');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#8C6326';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, w - 24, h - 24);
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(22, 22, w - 44, h - 44);
+
+  // Subtle corner flourish dots
+  ctx.fillStyle = '#8C6326';
+  [[32, 32], [w - 32, 32], [32, h - 32], [w - 32, h - 32]].forEach(([dx, dy]) => {
+    ctx.beginPath();
+    ctx.arc(dx, dy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#2B1707';
+  ctx.font = 'bold 46px "Amiri", "Noto Naskh Arabic", Georgia, serif';
+  ctx.fillText('إلى نبأ', w / 2, 78);
+  ctx.fillStyle = '#4F3212';
+  ctx.font = '600 26px "Amiri", "Noto Naskh Arabic", Georgia, serif';
+  ctx.fillText('١ / ١ / ٢٠٢٧', w / 2, 132);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

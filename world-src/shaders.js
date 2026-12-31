@@ -66,7 +66,8 @@ export function createSkyDomeMaterial(preset) {
         col += uMoonTint * (pow(mu, 28.0) * 0.032 + pow(mu, 180.0) * 0.16);
 
         // Subtle tilted celestial veil (Milky Way whisper)
-        float band = exp(-pow((d.x * 0.62 + d.y * 0.45 - d.z * 0.22 - 0.18) * 3.8, 2.0));
+        float bd = (d.x * 0.62 + d.y * 0.45 - d.z * 0.22 - 0.18) * 3.8;
+        float band = exp(-(bd * bd));
         float shimmer = 0.5 + 0.5 * sin(d.x * 9.0 + d.z * 7.0);
         col += mix(uMid, uMoonTint, 0.35) * band * (0.012 + shimmer * 0.007) * smoothstep(0.04, 0.35, elev);
 
@@ -212,6 +213,7 @@ export function createMistMaterial(preset) {
 export function createPondWaterMaterial(preset) {
   return new THREE.ShaderMaterial({
     transparent: true,
+    depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
       uDeep: { value: new THREE.Color(preset.pondDeep) },
@@ -253,19 +255,20 @@ export function createPondWaterMaterial(preset) {
         float tapDist = length(vUv - uRippleCenter);
         float ring = sin((tapDist - age * 0.38) * 58.0) * exp(-abs(tapDist - age * 0.38) * 18.0) * exp(-age * 1.2);
 
-        vec3 N = normalize(vec3((w1 + ring * 3.0) * 0.08, 1.0, (w2 + ring * 3.0) * 0.08));
+        vec3 N = normalize(vec3((w1 + ring * 2.6) * 0.055, 1.0, (w2 + ring * 2.6) * 0.055));
         vec3 V = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        float fresnel = pow(max(0.0, 1.0 - max(dot(N, V), 0.0)), 3.2);
 
-        // Shimmering moon reflection glint
+        // Soft silk moon reflection glint (strictly below UnrealBloomPass threshold)
         vec3 moonDir = normalize(vec3(0.32, 0.52, -0.82));
         vec3 H = normalize(moonDir + V);
-        float glint = pow(max(dot(N, H), 0.0), 48.0) * (0.75 + 0.35 * ripple);
+        float glint = pow(max(dot(N, H), 0.0), 115.0) * (0.65 + 0.30 * ripple);
 
-        vec3 col = mix(uDeep, uReflect * 0.36, clamp(fresnel * 0.9 + 0.08, 0.0, 1.0));
-        col += uReflect * (glint * 1.65 + max(0.0, ring) * 0.45);
+        vec3 col = mix(uDeep * 0.72, uReflect * 0.20, clamp(fresnel * 0.34 + 0.04, 0.0, 1.0));
+        col += uReflect * (glint * 0.34 + max(0.0, ring) * 0.32);
+        col = min(col, vec3(0.72));
 
-        gl_FragColor = vec4(col, edgeAlpha * 0.94);
+        gl_FragColor = vec4(col, edgeAlpha * 0.56);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

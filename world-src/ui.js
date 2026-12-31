@@ -1,9 +1,29 @@
-import { toEasternDigits, UI_TEXT } from './messages.js';
+import { toEasternDigits, UI_TEXT, MELODY_NAMES } from './messages.js';
 
 /**
- * Lightweight, zero-crowding RTL frosted HUD overlay controller for Stage B.
+ * Stage C frosted RTL overlay controller using native <dialog> top-layer modals
+ * (Modern Web Guidance: showModal/close, closedby="any" + Safari fallback, no manual Esc trap).
  */
-export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecretFromJournal, onOpenStarMap }) {
+export function createWorldUI({
+  onEnterWorld,
+  onFollowCat,
+  onBlowMic,
+  onBlowTap,
+  onCutCake,
+  onRelightCandles,
+  onLaunchFireworks,
+  onOpenWish,
+  onLaunchWish,
+  onSwitchMelody,
+  onCloseGift,
+  onOpenSecretFromJournal,
+  onOpenStarMap
+}) {
+  const welcomeGate = document.getElementById('welcome-gate');
+  const enterBtn = document.getElementById('btn-enter-world');
+  const zoomDock = document.getElementById('zoom-dock');
+  const followCatBtn = document.getElementById('btn-follow-cat');
+
   const whisperEl = document.getElementById('animal-whisper');
   const whisperBadge = document.getElementById('whisper-animal');
   const whisperText = document.getElementById('whisper-text');
@@ -12,13 +32,11 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
   const journalCount = document.getElementById('journal-count');
   const journalModal = document.getElementById('journal-modal');
   const journalList = document.getElementById('journal-list');
-  const journalClose = document.getElementById('journal-close');
 
   const noteModal = document.getElementById('note-modal');
   const noteBadge = document.getElementById('note-badge');
   const noteTitle = document.getElementById('note-title');
   const noteBody = document.getElementById('note-body');
-  const noteClose = document.getElementById('note-close');
 
   const candleBar = document.getElementById('candle-bar');
   const micBtn = document.getElementById('btn-mic-blow');
@@ -26,22 +44,93 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
   const micFill = document.getElementById('mic-level-fill');
   const tapBlowBtn = document.getElementById('btn-tap-blow');
 
+  const cakeCutBar = document.getElementById('cake-cut-bar');
+  const cutCakeBtn = document.getElementById('btn-cut-cake');
+  const cutFireworksBtn = document.getElementById('btn-cut-fireworks');
+  const relightBtn = document.getElementById('btn-relight');
+
+  const giftBar = document.getElementById('gift-bar');
+  const switchMelodyBtn = document.getElementById('btn-switch-melody');
+  const melodyLabel = document.getElementById('melody-label');
+  const closeGiftBtn = document.getElementById('btn-close-gift');
+
   const starMapBar = document.getElementById('starmap-bar');
   const starMapBtn = document.getElementById('btn-open-starmap');
   const starMapLabel = document.getElementById('starmap-label');
 
+  const fireworksBar = document.getElementById('fireworks-bar');
+  const launchFireworksBtn = document.getElementById('btn-launch-fireworks');
+  const openWishBtn = document.getElementById('btn-open-wish');
+
   const wishDrawer = document.getElementById('wish-drawer');
   const wishInput = document.getElementById('wish-input');
-  const wishClose = document.getElementById('wish-close');
   const wishSubmit = document.getElementById('wish-submit');
   const carrierBtns = Array.from(document.querySelectorAll('[data-carrier]'));
 
   let whisperTimer = null;
   let carrierMode = 'lantern';
+  let welcomeOpen = Boolean(welcomeGate && !welcomeGate.hidden);
+  let cutsceneActive = false;
   let getJournalSnapshot = () => ({ secrets: [], discovered: new Set(), nextSecret: null });
 
+  function anyDialogOpen() {
+    return Boolean(noteModal?.open || journalModal?.open || wishDrawer?.open);
+  }
+
+  function syncZoomDockVisibility() {
+    if (!zoomDock) return;
+    const hide = welcomeOpen || cutsceneActive || anyDialogOpen();
+    zoomDock.classList.toggle('is-auto-hidden', hide);
+  }
+
+  function syncFollowCatVisibility() {
+    if (!followCatBtn) return;
+    const anyBarVisible =
+      (candleBar && !candleBar.hidden) ||
+      (cakeCutBar && !cakeCutBar.hidden) ||
+      (giftBar && !giftBar.hidden) ||
+      (starMapBar && !starMapBar.hidden) ||
+      (fireworksBar && !fireworksBar.hidden);
+    followCatBtn.hidden = welcomeOpen || cutsceneActive || anyDialogOpen() || anyBarVisible;
+  }
+
+  // Safari fallback for <dialog closedby="any"> (Modern Web Guidance)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+  }
+
+  // Keep returnValue clean and re-sync docks whenever any native dialog closes
+  [noteModal, journalModal, wishDrawer].forEach((dlg) => {
+    if (!dlg) return;
+    dlg.addEventListener('close', () => {
+      dlg.returnValue = '';
+      syncZoomDockVisibility();
+      syncFollowCatVisibility();
+    });
+  });
+
+  function hideWelcomeGate() {
+    if (!welcomeGate) return;
+    welcomeOpen = false;
+    document.body.classList.remove('is-gate-open');
+    welcomeGate.classList.add('is-leaving');
+    setTimeout(() => {
+      if (welcomeGate.classList.contains('is-leaving')) welcomeGate.hidden = true;
+    }, 750);
+    syncZoomDockVisibility();
+    syncFollowCatVisibility();
+  }
+
   function showWhisper(label, text, durationMs = 5600) {
-    if (!whisperEl) return;
+    if (!whisperEl || welcomeOpen) return;
     if (whisperTimer) clearTimeout(whisperTimer);
     whisperBadge.textContent = label || '';
     whisperText.textContent = text || '';
@@ -61,16 +150,13 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
     noteBadge.hidden = !badge;
     noteTitle.textContent = title;
     noteBody.textContent = body;
-    noteModal.hidden = false;
-    requestAnimationFrame(() => noteModal.classList.add('is-open'));
+    if (!noteModal.open) noteModal.showModal();
+    syncZoomDockVisibility();
+    syncFollowCatVisibility();
   }
 
   function closeNote() {
-    if (!noteModal) return;
-    noteModal.classList.remove('is-open');
-    setTimeout(() => {
-      if (!noteModal.classList.contains('is-open')) noteModal.hidden = true;
-    }, 220);
+    if (noteModal?.open) noteModal.close();
   }
 
   function updateDiscoveryCount(done, total = 6) {
@@ -84,20 +170,17 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
     const { secrets, discovered, nextSecret } = getJournalSnapshot();
     journalList.innerHTML = '';
 
+    const hintBox = document.createElement('div');
+    hintBox.className = 'journal-next-hint';
     if (nextSecret) {
-      const hintBox = document.createElement('div');
-      hintBox.className = 'journal-next-hint';
       const lbl = document.createElement('strong');
       lbl.textContent = `${nextSecret.animalLabel}: `;
       hintBox.appendChild(lbl);
       hintBox.appendChild(document.createTextNode(nextSecret.hint));
-      journalList.appendChild(hintBox);
     } else {
-      const doneBox = document.createElement('div');
-      doneBox.className = 'journal-next-hint';
-      doneBox.textContent = UI_TEXT.journalAllDone;
-      journalList.appendChild(doneBox);
+      hintBox.textContent = UI_TEXT.journalAllDone;
     }
+    journalList.appendChild(hintBox);
 
     secrets.forEach((s) => {
       const row = document.createElement('button');
@@ -121,28 +204,48 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
   function openJournal() {
     if (!journalModal) return;
     renderJournal();
-    journalModal.hidden = false;
-    requestAnimationFrame(() => journalModal.classList.add('is-open'));
+    if (!journalModal.open) journalModal.showModal();
+    syncZoomDockVisibility();
+    syncFollowCatVisibility();
   }
 
   function closeJournal() {
-    if (!journalModal) return;
-    journalModal.classList.remove('is-open');
-    setTimeout(() => {
-      if (!journalModal.classList.contains('is-open')) journalModal.hidden = true;
-    }, 220);
+    if (journalModal?.open) journalModal.close();
   }
 
   function setCandleBarVisible(vis) {
     if (candleBar) candleBar.hidden = !vis;
+    syncFollowCatVisibility();
+  }
+
+  function setCakeCutBarVisible(vis, alreadyCut = false) {
+    if (cakeCutBar) cakeCutBar.hidden = !vis;
+    if (cutFireworksBtn) cutFireworksBtn.hidden = !alreadyCut;
+    if (cutCakeBtn) cutCakeBtn.querySelector('span').textContent = alreadyCut ? 'أعيدي القطع' : UI_TEXT.cutCakeBtn;
+    syncFollowCatVisibility();
+  }
+
+  function setGiftBarVisible(vis, melodyIdx = 0) {
+    if (giftBar) giftBar.hidden = !vis;
+    if (melodyLabel) melodyLabel.textContent = MELODY_NAMES[melodyIdx % MELODY_NAMES.length] || UI_TEXT.switchMelodyBtn;
+    syncFollowCatVisibility();
   }
 
   function setStarMapBarVisible(vis, alreadyOpen = false) {
-    if (!starMapBar) return;
-    starMapBar.hidden = !vis;
-    if (starMapLabel) {
-      starMapLabel.textContent = alreadyOpen ? 'أعيدي عرض الخريطة' : 'افتحي خريطة سماء ١/١';
-    }
+    if (starMapBar) starMapBar.hidden = !vis;
+    if (starMapLabel) starMapLabel.textContent = alreadyOpen ? 'أعيدي عرض الخريطة' : 'افتحي خريطة سماء ١/١';
+    syncFollowCatVisibility();
+  }
+
+  function setFireworksBarVisible(vis) {
+    if (fireworksBar) fireworksBar.hidden = !vis;
+    syncFollowCatVisibility();
+  }
+
+  function setCutsceneActive(active) {
+    cutsceneActive = !!active;
+    syncZoomDockVisibility();
+    syncFollowCatVisibility();
   }
 
   function setMicActive(on) {
@@ -167,19 +270,13 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
 
   function openWishDrawer() {
     if (!wishDrawer) return;
-    wishDrawer.hidden = false;
-    requestAnimationFrame(() => {
-      wishDrawer.classList.add('is-open');
-      if (wishInput) wishInput.focus({ preventScroll: true });
-    });
+    if (!wishDrawer.open) wishDrawer.showModal();
+    syncZoomDockVisibility();
+    syncFollowCatVisibility();
   }
 
   function closeWishDrawer() {
-    if (!wishDrawer) return;
-    wishDrawer.classList.remove('is-open');
-    setTimeout(() => {
-      if (!wishDrawer.classList.contains('is-open')) wishDrawer.hidden = true;
-    }, 220);
+    if (wishDrawer?.open) wishDrawer.close();
   }
 
   function submitWish() {
@@ -189,21 +286,30 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
     closeWishDrawer();
   }
 
-  // Bind listeners
+  // Event bindings
+  if (enterBtn) {
+    enterBtn.addEventListener('click', () => {
+      hideWelcomeGate();
+      if (onEnterWorld) onEnterWorld();
+    });
+  }
+  if (followCatBtn) followCatBtn.addEventListener('click', () => { if (onFollowCat) onFollowCat(); });
   if (journalBtn) journalBtn.addEventListener('click', openJournal);
-  if (journalClose) journalClose.addEventListener('click', closeJournal);
-  if (journalModal) journalModal.addEventListener('click', (e) => { if (e.target === journalModal) closeJournal(); });
-
-  if (noteClose) noteClose.addEventListener('click', closeNote);
-  if (noteModal) noteModal.addEventListener('click', (e) => { if (e.target === noteModal) closeNote(); });
 
   if (micBtn) micBtn.addEventListener('click', () => { if (onBlowMic) onBlowMic(); });
   if (tapBlowBtn) tapBlowBtn.addEventListener('click', () => { if (onBlowTap) onBlowTap(); });
+  if (cutCakeBtn) cutCakeBtn.addEventListener('click', () => { if (onCutCake) onCutCake(); });
+  if (cutFireworksBtn) cutFireworksBtn.addEventListener('click', () => { if (onLaunchFireworks) onLaunchFireworks(); });
+  if (relightBtn) relightBtn.addEventListener('click', () => { if (onRelightCandles) onRelightCandles(); });
+
+  if (switchMelodyBtn) switchMelodyBtn.addEventListener('click', () => { if (onSwitchMelody) onSwitchMelody(); });
+  if (closeGiftBtn) closeGiftBtn.addEventListener('click', () => { if (onCloseGift) onCloseGift(); });
   if (starMapBtn) starMapBtn.addEventListener('click', () => { if (onOpenStarMap) onOpenStarMap(); });
+  if (launchFireworksBtn) launchFireworksBtn.addEventListener('click', () => { if (onLaunchFireworks) onLaunchFireworks(); });
+  if (openWishBtn) openWishBtn.addEventListener('click', () => { if (onOpenWish) onOpenWish(); });
 
   carrierBtns.forEach((b) => b.addEventListener('click', () => setCarrier(b.dataset.carrier)));
   if (wishSubmit) wishSubmit.addEventListener('click', submitWish);
-  if (wishClose) wishClose.addEventListener('click', closeWishDrawer);
   if (wishInput) {
     wishInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -213,26 +319,24 @@ export function createWorldUI({ onBlowMic, onBlowTap, onLaunchWish, onOpenSecret
     });
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeNote();
-      closeJournal();
-      closeWishDrawer();
-    }
-  });
-
   return {
+    hideWelcomeGate,
+    isWelcomeOpen: () => welcomeOpen,
     showWhisper,
     openNote,
     closeNote,
     setJournalProvider: (fn) => { getJournalSnapshot = fn; },
     updateDiscoveryCount,
     setCandleBarVisible,
+    setCakeCutBarVisible,
+    setGiftBarVisible,
     setStarMapBarVisible,
+    setFireworksBarVisible,
+    setCutsceneActive,
     setMicActive,
     setMicLevel,
     openWishDrawer,
     closeWishDrawer,
-    isModalOpen: () => (!noteModal?.hidden) || (!journalModal?.hidden) || (!wishDrawer?.hidden)
+    isModalOpen: () => welcomeOpen || anyDialogOpen()
   };
 }

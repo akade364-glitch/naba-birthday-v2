@@ -1,38 +1,39 @@
 import * as THREE from 'three';
 
 /**
- * 5 real winter constellations visible over Iraq around midnight on Jan 1, 2027.
- * Coordinates are normalized parchment space [0..1] x [0..1].
+ * 5 real winter constellations visible over Iraq around midnight on Jan 1, 2027,
+ * arranged in a clean astronomical sanctuary AROUND the Moon disc (zero overlap!).
+ * Coordinates are normalized parchment/sky-chart space [0..1] x [0..1] where (0.5, 0.5) = Moon center.
  */
 const CONSTELLATIONS = [
   {
     name: 'Orion',
     ar: 'الجبّار',
-    stars: [[0.46, 0.36], [0.54, 0.38], [0.47, 0.49], [0.50, 0.48], [0.53, 0.47], [0.45, 0.61], [0.55, 0.60]],
+    stars: [[0.18, 0.24], [0.27, 0.26], [0.20, 0.35], [0.23, 0.34], [0.26, 0.33], [0.18, 0.45], [0.28, 0.44]],
     links: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]]
-  },
-  {
-    name: 'Sirius',
-    ar: 'الشعرى',
-    stars: [[0.67, 0.66], [0.73, 0.72], [0.64, 0.76]],
-    links: [[0, 1], [0, 2], [1, 2]]
   },
   {
     name: 'Pleiades',
     ar: 'الثريّا',
-    stars: [[0.28, 0.31], [0.30, 0.29], [0.32, 0.31], [0.31, 0.34], [0.27, 0.34], [0.34, 0.33]],
+    stars: [[0.33, 0.14], [0.35, 0.12], [0.38, 0.14], [0.37, 0.18], [0.32, 0.18], [0.40, 0.16]],
     links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [2, 5]]
+  },
+  {
+    name: 'Sirius',
+    ar: 'الشعرى',
+    stars: [[0.27, 0.61], [0.33, 0.68], [0.23, 0.72]],
+    links: [[0, 1], [0, 2], [1, 2]]
   },
   {
     name: 'Cassiopeia',
     ar: 'ذات الكرسي',
-    stars: [[0.20, 0.66], [0.24, 0.60], [0.29, 0.65], [0.34, 0.59], [0.38, 0.64]],
+    stars: [[0.66, 0.22], [0.70, 0.16], [0.75, 0.23], [0.79, 0.15], [0.84, 0.21]],
     links: [[0, 1], [1, 2], [2, 3], [3, 4]]
   },
   {
     name: 'UrsaMajor',
     ar: 'الدب الأكبر',
-    stars: [[0.66, 0.26], [0.71, 0.29], [0.75, 0.33], [0.78, 0.39], [0.85, 0.41], [0.84, 0.47], [0.77, 0.45]],
+    stars: [[0.67, 0.56], [0.72, 0.59], [0.76, 0.62], [0.79, 0.67], [0.86, 0.68], [0.85, 0.74], [0.78, 0.73]],
     links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]
   }
 ];
@@ -43,7 +44,7 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
   ctx.clearRect(0, 0, s, s);
 
   const bg = ctx.createRadialGradient(s / 2, s / 2, 20, s / 2, s / 2, s * 0.72);
-  bg.addColorStop(0, '#FCF5E6');
+  bg.addColorStop(0, '#FCF6E9');
   bg.addColorStop(0.72, '#EFE0C4');
   bg.addColorStop(1, '#DCC49E');
   ctx.fillStyle = bg;
@@ -52,29 +53,39 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
   ctx.strokeStyle = 'rgba(168, 122, 48, 0.75)';
   ctx.lineWidth = 4;
   ctx.strokeRect(20, 20, s - 40, s - 40);
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.4;
   ctx.strokeRect(30, 30, s - 60, s - 60);
 
   const cx = s / 2, cy = s / 2;
   ctx.save();
-  ctx.strokeStyle = 'rgba(176, 132, 58, 0.45)';
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(176, 132, 58, 0.40)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(cx, cy, s * 0.40, 0, Math.PI * 2 * Math.min(1, progress * 1.4));
   ctx.stroke();
 
-  ctx.setLineDash([5, 6]);
+  ctx.setLineDash([4, 6]);
   ctx.beginPath();
-  ctx.arc(cx, cy, s * 0.30, 0, Math.PI * 2 * Math.min(1, progress * 1.25));
+  ctx.arc(cx, cy, s * 0.16, 0, Math.PI * 2 * Math.min(1, progress * 1.25));
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Delicate crescent Moon emblem at center sanctuary
+  ctx.fillStyle = 'rgba(196, 148, 62, 0.72)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F7ECDA';
+  ctx.beginPath();
+  ctx.arc(cx + 6, cy - 4, 15, 0, Math.PI * 2);
+  ctx.fill();
 
   if (progress > 0.12) {
     ctx.globalAlpha = Math.min(1, (progress - 0.12) * 2.2);
     ctx.fillStyle = '#8F6320';
-    ctx.font = 'bold 26px Georgia, serif';
+    ctx.font = 'bold 24px "Amiri", "Noto Naskh Arabic", Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('١/١/٢٠٢٧', cx, s - 48);
+    ctx.fillText('سماء العراق — ١/١/٢٠٢٧', cx, s - 48);
   }
   ctx.restore();
 
@@ -93,8 +104,8 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
       const x0 = p0[0] * s, y0 = p0[1] * s;
       const x1 = x0 + (p1[0] * s - x0) * segFrac;
       const y1 = y0 + (p1[1] * s - y0) * segFrac;
-      ctx.strokeStyle = 'rgba(186, 130, 38, 0.90)';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(186, 130, 38, 0.85)';
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
@@ -105,30 +116,30 @@ function drawStarMapCanvas(canvas, progress = 1.0) {
       const px = sx * s, py = sy * s;
       ctx.fillStyle = '#D99E36';
       ctx.beginPath();
-      ctx.arc(px, py, i === 0 ? 5.6 : 4.2, 0, Math.PI * 2);
+      ctx.arc(px, py, i === 0 ? 4.8 : 3.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#FFF9E8';
       ctx.beginPath();
-      ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+      ctx.arc(px, py, 1.7, 0, Math.PI * 2);
       ctx.fill();
     });
   });
 }
 
-function createSkyLabelSprite(text, scaleW = 5.4, fontSize = 30) {
+function createSkyLabelSprite(text, scaleW = 4.6, fontSize = 24) {
   const c = document.createElement('canvas');
-  c.width = 256;
+  c.width = 320;
   c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 256, 64);
-  ctx.font = `bold ${fontSize}px "Amiri", "Noto Naskh Arabic", Georgia, serif`;
+  ctx.clearRect(0, 0, 320, 64);
+  ctx.font = `600 ${fontSize}px "Amiri", "Noto Naskh Arabic", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
-  ctx.shadowColor = 'rgba(18, 12, 4, 0.85)';
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = '#FFE9B5';
-  ctx.fillText(text, 128, 32);
+  ctx.shadowColor = 'rgba(10, 8, 6, 0.90)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#F6E2B8';
+  ctx.fillText(text, 160, 32);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -138,10 +149,10 @@ function createSkyLabelSprite(text, scaleW = 5.4, fontSize = 30) {
     opacity: 0.0,
     depthWrite: false,
     fog: false,
-    toneMapped: false
+    toneMapped: true
   });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(scaleW, scaleW * 0.25, 1);
+  sp.scale.set(scaleW, scaleW * 0.2, 1);
   return { sprite: sp, mat };
 }
 
@@ -245,13 +256,16 @@ function buildOrigamiCraneMesh() {
 }
 
 /**
- * Stage B Rituals Module:
- * - Gift #2: Velvet Celestial Atlas drawing Iraq Jan 1, 2027 constellations & projecting glowing 3D star-beams across the night sky dome
+ * Stage C Rituals Module:
+ * - True astronomical Celestial Atlas with 5-stage wall-clock choreography:
+ *   1) Book opens -> 2) Ink draws -> 3) Parchment dissolves into 60 rising stardust motes
+ *   -> 4) Individual stars ignite one-by-one -> 5) Hair-fine golden filaments draw A→B -> Rings/Labels fade in
  * - Dual Wish-Flight Carriers: Inscribed glowing Wish Sky Lantern OR flapping Origami Moon Crane
  */
-export function createRituals({ scene, interactive, preset, glowTex, consoleTopAnchor }) {
+export function createRituals({ scene, interactive, preset, glowTex, sparkleTex, consoleTopAnchor, onStarIgnite }) {
   const _col = new THREE.Color();
   const UP_AXIS = new THREE.Vector3(0, 1, 0);
+  const starMapSpriteTex = sparkleTex || glowTex;
 
   /* --- 1. Gift #2 — Velvet-Bound Celestial Star-Map Atlas on Console --- */
   const bookGroup = new THREE.Group();
@@ -319,7 +333,7 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
   interactive.push(bookHit);
   scene.add(bookGroup);
 
-  // Soft rising parchment sheet (NormalBlending avoids white glare over terrace)
+  // Soft rising parchment sheet dissolving upward into stardust
   const risingMat = new THREE.MeshBasicMaterial({
     map: mapTex,
     color: '#FFE6AA',
@@ -334,52 +348,98 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
   risingMapMesh.visible = false;
   scene.add(risingMapMesh);
 
-  // Luminous 3D Celestial Constellation Dome centered around Moon (11, 22, -46)
+  // 60 swirling golden stardust motes launched as the parchment dissolves
+  const DUST_COUNT = 60;
+  const dustPos = new Float32Array(DUST_COUNT * 3);
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({
+    map: starMapSpriteTex,
+    color: '#FFE8B0',
+    size: 0.34,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    toneMapped: true
+  });
+  const dustPts = new THREE.Points(dustGeo, dustMat);
+  dustPts.frustumCulled = false;
+  scene.add(dustPts);
+  const dustMeta = Array.from({ length: DUST_COUNT }, (_, i) => ({
+    angle: (i / DUST_COUNT) * Math.PI * 6,
+    rad: 0.15 + (i % 7) * 0.24,
+    lag: (i / DUST_COUNT) * 0.55,
+    endX: -6 + ((i * 19) % 100) / 100 * 18,
+    endY: 6.5 + ((i * 31) % 100) / 100 * 11,
+    endZ: -20 - ((i * 13) % 100) / 100 * 12
+  }));
+
+  // Astronomical Celestial Constellation Dome framing Moon cleanly at (11, 22, -46)
   const skyMapGroup = new THREE.Group();
   const moonDir = new THREE.Vector3(11, 22, -46).normalize();
-  const skyBeamMat = new THREE.MeshBasicMaterial({
-    color: '#FFE499',
-    transparent: true,
-    opacity: 0.0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false
-  });
-  const skyStarMat = new THREE.SpriteMaterial({
-    map: glowTex,
-    color: '#FFF4D4',
-    transparent: true,
-    opacity: 0.0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false
-  });
-  const skyLabelMats = [];
-
   const skyRight = new THREE.Vector3().crossVectors(UP_AXIS, moonDir).normalize();
   const skyUp = new THREE.Vector3().crossVectors(moonDir, skyRight).normalize();
+
   const skyAnchor = (u, v) => {
-    const az = (u - 0.5) * 0.78;
-    const el = (0.5 - v) * 0.46 + 0.02;
+    const az = (u - 0.5) * 0.58;
+    const el = (0.5 - v) * 0.44 + 0.02;
     return moonDir.clone()
       .addScaledVector(skyRight, az)
       .addScaledVector(skyUp, el)
       .normalize()
-      .multiplyScalar(38.0);
+      .multiplyScalar(39.0);
   };
+
+  // Hair-fine shared filament material (crisp astronomical gold line, zero neon bloom)
+  const filamentMat = new THREE.MeshBasicMaterial({
+    color: '#F4D68E',
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    fog: false,
+    toneMapped: true
+  });
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: '#EAD096',
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    fog: false,
+    toneMapped: true
+  });
+
+  // Base unit cylinder anchored at y=0 so scaling .y draws cleanly from star A -> star B
+  const unitBeamGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 5, 1, true);
+  unitBeamGeo.translate(0, 0.5, 0);
+
+  const skyStars = [];
+  const skyFilaments = [];
+  const skyLabelMats = [];
+  let starCounter = 0;
 
   CONSTELLATIONS.forEach((con) => {
     const nodes = con.stars.map(([u, v]) => skyAnchor(u, v));
     const centroid = new THREE.Vector3();
     nodes.forEach((pt, idx) => {
       centroid.add(pt);
-      const sp = new THREE.Sprite(skyStarMat);
+      const sMat = new THREE.SpriteMaterial({
+        map: starMapSpriteTex,
+        color: idx === 0 ? '#FFF7DF' : '#FBE4B4',
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: true
+      });
+      const sp = new THREE.Sprite(sMat);
       sp.position.copy(pt);
-      const sc = idx === 0 ? 2.4 : 1.7;
+      const sc = idx === 0 ? 1.05 : 0.68;
       sp.scale.set(sc, sc, 1);
       skyMapGroup.add(sp);
+      skyStars.push({ sprite: sp, mat: sMat, baseScale: sc, index: starCounter++, phase: idx * 1.1 });
     });
     centroid.divideScalar(nodes.length);
 
@@ -389,37 +449,37 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
       const dir = new THREE.Vector3().subVectors(pB, pA);
       const len = dir.length();
       if (len < 0.01) return;
-      const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.065, len, 6, 1, true),
-        skyBeamMat
-      );
-      beam.position.addVectors(pA, pB).multiplyScalar(0.5);
+      const beam = new THREE.Mesh(unitBeamGeo, filamentMat);
+      beam.position.copy(pA);
       beam.quaternion.setFromUnitVectors(UP_AXIS, dir.normalize());
+      beam.scale.set(1, 0.001, 1);
+      beam.visible = false;
       skyMapGroup.add(beam);
+      skyFilaments.push({ mesh: beam, len });
     });
 
     if (con.ar) {
-      const { sprite, mat } = createSkyLabelSprite(con.ar, 4.8, 28);
+      const { sprite, mat } = createSkyLabelSprite(con.ar, 4.4, 24);
       sprite.position.copy(centroid).addScaledVector(skyUp, -1.65);
       skyMapGroup.add(sprite);
       skyLabelMats.push(mat);
     }
   });
 
-  // Glowing 3D lunar ecliptic ring around Moon direction
-  const ringPts = [];
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    ringPts.push(skyAnchor(0.5 + Math.cos(a) * 0.14, 0.5 + Math.sin(a) * 0.19));
-  }
-  const lunarRing = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ringPts, true), 64, 0.055, 6, true),
-    skyBeamMat
-  );
-  skyMapGroup.add(lunarRing);
+  // Subtle ultra-fine astrolabe coordinate rings framing Moon sanctuary
+  const makeAstroRing = (rx, ry, tubeR) => {
+    const pts = [];
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      pts.push(skyAnchor(0.5 + Math.cos(a) * rx, 0.5 + Math.sin(a) * ry));
+    }
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 72, tubeR, 5, true), ringMat);
+  };
+  skyMapGroup.add(makeAstroRing(0.16, 0.24, 0.016));
+  skyMapGroup.add(makeAstroRing(0.39, 0.42, 0.014));
 
-  const dateCap = createSkyLabelSprite('سماء ١/١/٢٠٢٧', 7.2, 32);
-  dateCap.sprite.position.copy(skyAnchor(0.5, 0.86));
+  const dateCap = createSkyLabelSprite('سماء العراق — ١/١/٢٠٢٧', 7.4, 26);
+  dateCap.sprite.position.copy(skyAnchor(0.5, 0.85));
   skyMapGroup.add(dateCap.sprite);
   skyLabelMats.push(dateCap.mat);
 
@@ -428,12 +488,22 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
   let ritualState = 'closed'; // 'closed' | 'playing' | 'sky'
   let ritualStartMs = 0;
   let lastDrawProg = -1;
-  let skyOpacity = 0;
+  let starsLitCount = 0;
+  let ringLabelOpacity = 0;
+  let skyFilamentBase = 0;
 
   function triggerStarMap() {
     ritualStartMs = performance.now();
     lastDrawProg = -1;
+    starsLitCount = 0;
+    ringLabelOpacity = 0;
+    skyFilamentBase = 0;
     const wasSky = ritualState === 'sky';
+    // Reset stars & filaments cleanly so replay choreographs from scratch
+    skyStars.forEach((s) => { s.mat.opacity = 0; s.sprite.scale.setScalar(0.01); });
+    skyFilaments.forEach((f) => { f.mesh.visible = false; f.mesh.scale.y = 0.001; });
+    skyLabelMats.forEach((m) => { m.opacity = 0; });
+    ringMat.opacity = 0;
     ritualState = 'playing';
     return wasSky ? 'replay' : 'start';
   }
@@ -441,9 +511,9 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
   function finishRisingPaper() {
     risingMapMesh.visible = false;
     risingMat.opacity = 0;
+    dustMat.opacity = 0;
     if (ritualState === 'playing') {
       ritualState = 'sky';
-      skyOpacity = 1.0;
       coverPivot.rotation.z = 2.15;
       bookLight.intensity = 0.85;
       if (lastDrawProg < 1) {
@@ -451,7 +521,17 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
         drawStarMapCanvas(mapCanvas, 1.0);
         mapTex.needsUpdate = true;
       }
-      pageMat.emissiveIntensity = 0.95;
+      pageMat.emissiveIntensity = 0.92;
+      skyStars.forEach((s) => {
+        s.mat.opacity = 0.95;
+        s.sprite.scale.set(s.baseScale, s.baseScale, 1);
+      });
+      skyFilaments.forEach((f) => {
+        f.mesh.visible = true;
+        f.mesh.scale.y = f.len;
+      });
+      skyFilamentBase = 0.72;
+      ringLabelOpacity = 1.0;
     }
   }
 
@@ -555,69 +635,120 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
   }
 
   function update(elapsed, dt) {
-    // 1. Star-Map 3-Phase Projection Ritual (wall-clock driven for consistent UX on every GPU)
     if (ritualState === 'playing') {
       const rt = Math.max(0, (performance.now() - ritualStartMs) / 1000);
 
-      // Phase 1 (0.0..0.65s): velvet cover swings open
-      const openF = THREE.MathUtils.clamp(rt / 0.65, 0, 1);
+      // Stage 1 (0.0..0.8s): velvet cover opens gently
+      const openF = THREE.MathUtils.clamp(rt / 0.80, 0, 1);
       const openEase = openF * openF * (3 - 2 * openF);
       coverPivot.rotation.z = openEase * 2.15;
-      bookLight.intensity = openEase * 1.4;
+      bookLight.intensity = openEase * 1.35;
 
-      // Phase 2 (0.40..1.90s): progressive gold ink constellation drawing
-      const drawProg = THREE.MathUtils.clamp((rt - 0.40) / 1.50, 0, 1);
+      // Stage 2 (0.5..2.0s): ink draws progressively across parchment
+      const drawProg = THREE.MathUtils.clamp((rt - 0.50) / 1.50, 0, 1);
       if (Math.abs(drawProg - lastDrawProg) > 0.03 || (drawProg === 1 && lastDrawProg !== 1)) {
         lastDrawProg = drawProg;
         drawStarMapCanvas(mapCanvas, drawProg);
         mapTex.needsUpdate = true;
       }
-      pageMat.emissiveIntensity = 0.16 + drawProg * 0.85;
+      pageMat.emissiveIntensity = 0.16 + drawProg * 0.78;
 
-      // Phase 3 (1.60..3.40s): soft parchment lifts upward & away (never crossing Vista 4 camera)
-      if (rt >= 1.60 && rt < 3.40) {
-        const liftF = THREE.MathUtils.clamp((rt - 1.60) / 1.80, 0, 1);
+      // Stage 3 (1.9..3.3s): parchment lifts & dissolves into 60 swirling golden stardust motes
+      if (rt >= 1.90 && rt < 3.45) {
+        const liftF = THREE.MathUtils.clamp((rt - 1.90) / 1.40, 0, 1);
         const liftEase = liftF * liftF * (3 - 2 * liftF);
-        risingMapMesh.visible = true;
+        risingMapMesh.visible = liftF < 0.85;
         risingMapMesh.position.set(
-          THREE.MathUtils.lerp(bookGroup.position.x, 4.6, liftEase),
-          THREE.MathUtils.lerp(bookGroup.position.y + 0.08, 8.2, liftEase),
-          THREE.MathUtils.lerp(bookGroup.position.z, -14.5, liftEase)
+          THREE.MathUtils.lerp(bookGroup.position.x, 4.2, liftEase),
+          THREE.MathUtils.lerp(bookGroup.position.y + 0.08, 7.2, liftEase),
+          THREE.MathUtils.lerp(bookGroup.position.z, -14.0, liftEase)
         );
         risingMapMesh.rotation.set(
-          THREE.MathUtils.lerp(-Math.PI / 2, -0.35, liftEase),
+          THREE.MathUtils.lerp(-Math.PI / 2, -0.32, liftEase),
           THREE.MathUtils.lerp(bookGroup.rotation.y, 0.0, liftEase),
           0
         );
-        risingMapMesh.scale.setScalar(1.0 + liftEase * 1.6);
-        risingMat.opacity = Math.sin(liftF * Math.PI) * 0.65;
+        risingMapMesh.scale.setScalar(1.0 + liftEase * 1.4);
+        risingMat.opacity = Math.sin(Math.min(1, liftF / 0.85) * Math.PI) * 0.62;
+
+        // Rising stardust swirl
+        const dArr = dustGeo.attributes.position.array;
+        for (let i = 0; i < DUST_COUNT; i++) {
+          const dm = dustMeta[i];
+          const df = THREE.MathUtils.clamp((rt - 2.0 - dm.lag) / 1.15, 0, 1);
+          const swirl = dm.rad * (1 + df * 3.5) * Math.sin(df * Math.PI);
+          const sx = THREE.MathUtils.lerp(bookGroup.position.x, dm.endX, df) + Math.cos(dm.angle + df * 5.0) * swirl;
+          const sy = THREE.MathUtils.lerp(bookGroup.position.y + 0.14, dm.endY, df);
+          const sz = THREE.MathUtils.lerp(bookGroup.position.z, dm.endZ, df) + Math.sin(dm.angle + df * 5.0) * swirl;
+          dArr[i * 3] = sx;
+          dArr[i * 3 + 1] = sy;
+          dArr[i * 3 + 2] = sz;
+        }
+        dustGeo.attributes.position.needsUpdate = true;
+        dustMat.opacity = Math.sin(THREE.MathUtils.clamp((rt - 1.9) / 1.55, 0, 1) * Math.PI) * 0.90;
       } else {
         risingMapMesh.visible = false;
         risingMat.opacity = 0;
+        dustMat.opacity = 0;
       }
 
-      // Fade 3D celestial constellations across sky dome (1.75..3.35s)
-      if (rt >= 1.75) {
-        const skyF = THREE.MathUtils.clamp((rt - 1.75) / 1.60, 0, 1);
-        const skyEase = skyF * skyF * (3 - 2 * skyF);
-        skyOpacity = Math.max(skyOpacity, skyEase);
+      // Stage 4 (3.0..5.0s): stars ignite sequentially one-by-one
+      const starProg = THREE.MathUtils.clamp((rt - 3.0) / 2.0, 0, 1);
+      const totalStars = skyStars.length;
+      const targetLit = Math.floor(starProg * totalStars + 0.001);
+      if (targetLit > starsLitCount) {
+        if (onStarIgnite && starsLitCount % 2 === 0) onStarIgnite(starsLitCount);
+        starsLitCount = targetLit;
       }
+      skyStars.forEach((s, i) => {
+        const local = THREE.MathUtils.clamp((starProg * totalStars - i) * 1.4, 0, 1);
+        const pop = local * local * (3 - 2 * local);
+        const twinkle = 0.88 + 0.12 * Math.sin(elapsed * 2.8 + s.phase);
+        s.mat.opacity = pop * 0.95 * twinkle;
+        const sc = s.baseScale * (0.25 + pop * 0.75 + Math.sin(local * Math.PI) * 0.25);
+        s.sprite.scale.set(sc, sc, 1);
+      });
 
-      if (rt >= 3.40) {
+      // Stage 5 (4.8..7.2s): hair-fine golden filaments draw from Star A -> Star B
+      const filProg = THREE.MathUtils.clamp((rt - 4.8) / 2.4, 0, 1);
+      const totalF = skyFilaments.length;
+      skyFilaments.forEach((f, i) => {
+        const seg = THREE.MathUtils.clamp(filProg * totalF - i, 0, 1);
+        if (seg > 0.001) {
+          f.mesh.visible = true;
+          f.mesh.scale.y = Math.max(0.001, f.len * seg);
+        } else {
+          f.mesh.visible = false;
+        }
+      });
+      skyFilamentBase = filProg > 0 ? 0.72 : 0;
+
+      // Stage 6 (6.8..8.0s): subtle astrolabe rings & Arabic labels fade in
+      ringLabelOpacity = THREE.MathUtils.clamp((rt - 6.8) / 1.2, 0, 1);
+
+      if (rt >= 8.05) {
         risingMapMesh.visible = false;
         risingMat.opacity = 0;
+        dustMat.opacity = 0;
         ritualState = 'sky';
-        skyOpacity = 1.0;
+        skyFilamentBase = 0.72;
+        ringLabelOpacity = 1.0;
       }
     } else if (ritualState === 'sky') {
       coverPivot.rotation.z = THREE.MathUtils.lerp(coverPivot.rotation.z, 2.15, 1 - Math.exp(-3 * dt));
-      skyOpacity = THREE.MathUtils.lerp(skyOpacity, 0.92 + Math.sin(elapsed * 0.9) * 0.06, 1 - Math.exp(-2.5 * dt));
-      bookLight.intensity = 0.85 + Math.sin(elapsed * 1.6) * 0.18;
+      bookLight.intensity = 0.85 + Math.sin(elapsed * 1.6) * 0.14;
+      skyFilamentBase = 0.66 + Math.sin(elapsed * 0.9) * 0.06;
+      ringLabelOpacity = THREE.MathUtils.lerp(ringLabelOpacity, 0.95, 1 - Math.exp(-2.5 * dt));
+      skyStars.forEach((s) => {
+        const twinkle = 0.85 + 0.15 * Math.sin(elapsed * 2.4 + s.phase);
+        s.mat.opacity = twinkle;
+        s.sprite.scale.set(s.baseScale, s.baseScale, 1);
+      });
     }
 
-    skyBeamMat.opacity = skyOpacity * 0.86;
-    skyStarMat.opacity = skyOpacity;
-    const lblOp = skyOpacity * 0.92;
+    filamentMat.opacity = skyFilamentBase;
+    ringMat.opacity = ringLabelOpacity * 0.18;
+    const lblOp = ringLabelOpacity * 0.86;
     for (let i = 0; i < skyLabelMats.length; i++) {
       skyLabelMats[i].opacity = lblOp;
     }
@@ -661,6 +792,7 @@ export function createRituals({ scene, interactive, preset, glowTex, consoleTopA
     triggerStarMap,
     finishRisingPaper,
     isStarMapOpen: () => ritualState !== 'closed',
+    getStarMapState: () => ritualState,
     launchWish
   };
 }
