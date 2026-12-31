@@ -370,3 +370,96 @@ export function createSoftGlowTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * Rounded botanical silk tulip petal albedo + bump maps (256x256).
+ * Neutral white-ivory luminance (~185..255) so instanceColor tints cleanly.
+ */
+export function createTulipPetalTexture() {
+  const s = 256;
+  const cMap = makeCanvas(s, s);
+  const ctx = cMap.getContext('2d');
+  const cBump = makeCanvas(s, s);
+  const bCtx = cBump.getContext('2d');
+
+  ctx.clearRect(0, 0, s, s);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, s, s);
+
+  const tracePetal = (targetCtx) => {
+    targetCtx.beginPath();
+    targetCtx.moveTo(128, 248);
+    targetCtx.bezierCurveTo(68, 224, 18, 152, 26, 86);
+    targetCtx.bezierCurveTo(34, 34, 80, 12, 128, 10);
+    targetCtx.bezierCurveTo(176, 12, 222, 34, 230, 86);
+    targetCtx.bezierCurveTo(238, 152, 188, 224, 128, 248);
+    targetCtx.closePath();
+  };
+
+  ctx.save();
+  tracePetal(ctx);
+  const g = ctx.createLinearGradient(0, 248, 0, 10);
+  g.addColorStop(0.0, 'rgba(186, 180, 174, 1.0)');
+  g.addColorStop(0.24, 'rgba(226, 223, 218, 1.0)');
+  g.addColorStop(0.66, 'rgba(250, 248, 245, 1.0)');
+  g.addColorStop(1.0, 'rgba(255, 254, 252, 1.0)');
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(196, 192, 188, 0.36)';
+  ctx.lineWidth = 1.6;
+  bCtx.strokeStyle = 'rgba(198, 198, 198, 0.44)';
+  bCtx.lineWidth = 2.0;
+  for (let i = -5; i <= 5; i++) {
+    const spread = i * 19;
+    ctx.beginPath();
+    ctx.moveTo(128 + i * 3.5, 248);
+    ctx.bezierCurveTo(128 + spread * 0.72, 170, 128 + spread * 1.15, 92, 128 + spread * 0.58, 16);
+    ctx.stroke();
+
+    bCtx.beginPath();
+    bCtx.moveTo(128 + i * 3.5, 248);
+    bCtx.bezierCurveTo(128 + spread * 0.72, 170, 128 + spread * 1.15, 92, 128 + spread * 0.58, 16);
+    bCtx.stroke();
+  }
+  ctx.restore();
+
+  const map = new THREE.CanvasTexture(cMap);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  return { map, bumpMap };
+}
+
+/**
+ * Layered organic nocturnal cypress/garden foliage cluster alpha texture (256x256).
+ */
+export function createFoliageClusterTexture() {
+  const s = 256;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rng = seededRand(8123);
+  ctx.clearRect(0, 0, s, s);
+
+  for (let i = 0; i < 64; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = Math.pow(rng(), 0.7) * 76;
+    const cx = 128 + Math.cos(ang) * rad;
+    const cy = 128 + Math.sin(ang) * rad * 0.96;
+    const rx = 18 + rng() * 22;
+    const ry = 10 + rng() * 14;
+    const lum = Math.floor(150 + rng() * 90);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rng() * Math.PI * 2);
+    ctx.fillStyle = `rgba(${lum - 8}, ${lum}, ${lum - 10}, 0.95)`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

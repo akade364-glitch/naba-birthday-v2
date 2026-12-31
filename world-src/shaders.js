@@ -307,7 +307,7 @@ export function createFireflyMaterial(preset, spriteTex) {
         float pull = smoothstep(3.6, 0.2, dist) * uTouchStrength;
         p += toTouch * pull * 0.32;
 
-        vPulse = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (1.5 + aScale) + aPhase * 19.0), 2.2);
+        vPulse = 0.25 + 0.75 * pow(max(0.0001, 0.5 + 0.5 * sin(uTime * (1.5 + aScale) + aPhase * 19.0)), 2.2);
         vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = clamp((36.0 * aScale * uPixelRatio) / max(0.8, -mvPosition.z), 2.0, 26.0);
         gl_Position = projectionMatrix * mvPosition;

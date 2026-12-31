@@ -32,5 +32,31 @@
 - **Files Added/Modified (Phase 1 only):** `world-assets/` (10 files, `velvet_diff.webp` normalized to neutral weave), `world-src/` (`presets.js`, `textures.js`, `shaders.js`, `audio.js`, `world.js`, `main.js`), `world-sandbox.html`, `world-sandbox.bundle.js`, `CREDITS.md`, `PROJECT_STATE.md`.
 - **Verification Note:** Verified on `390×844` mobile viewport with `0` console errors and `0` visible text across Vista 0 (`orangery`), Vista 2 table (`orangery`), Vista 2 macro (candles out + smoke), and Vista 3 terrace (`botanical`). `v3_overview_courtyard` screenshot capture timed out under headless SwiftShader; real-device 60/120Hz touch/pinch/audio still require testing on flagship phones.
 - **Next Resume Milestones:**
-  - `[ ]` **Phase 1.5 — 3D Skeletal Cat Integration:** Load `/home/antigravity/akade364-glitch/naba-kitten-25d-preview/assets/cat_rigged_3d.glb` (93 bones, 15 animations, fur shader, scarf, audio) natively inside the **same single shared Three.js scene/renderer** via exported `CAT_ANCHOR_POINTS` (`world-src/world.js`), plus consider sculpting distant botanical tree silhouettes / slight pond-framing polish based on user phone feedback.
-  - `[ ]` **Phase 2 — Story, Trilingual Copy & Promotion:** Layer Naba's `1/1` story, RTL/LTR `ar`/`ckb`/`en` copy, normalized `audio/*.mp3`, and keepsake card on top of the approved 3D world and promote to `index.html` (keeping `game.html` strictly isolated).
+  - `[x]` **Phase 1.5 — 3D Skeletal Cat Integration (Stage A — Complete):** Loaded `world-assets/cat_rigged_3d.glb` (93 bones, ginger coat shader + candlelight Fresnel rim, knitted pink scarf, mini gold crown, 2-bone analytic IK gait, purr/meow SFX) natively inside the **same single shared Three.js scene/renderer** (`world-src/cat.js`).
+
+---
+
+## Stage A + Stage B — Living World, Real Decor, Dual Gifts, Sky Star-Map, Wish Flight & Treasure Hunt (Complete & Live)
+
+- **Updated:** 2026-12-31
+- **Live Sandbox URL:** `https://akade364-glitch.github.io/naba-birthday-v2/world-sandbox.html` (`index.html`, `app.js`, `styles.css`, `painterly-canvas.js`, `audio-engine.js`, `game.html`, `game.js`, `assets/`, `audio/` remain strictly untouched).
+- **Bundle:** `world-sandbox.bundle.js` (`844.4 KB` minified ESM, `0` syntax errors, `0` NaN normals).
+- **New Modular Architecture:**
+  - `world-src/decor.js`: `Poly Haven CC0` 1K photogrammetry GLTF models (`Chandelier_02`, 3× `antique_ceramic_vase_01`, `ClassicConsole_01` at Zone 5 with `consoleTopAnchor`), auto `Box3` grounded, WebP-converted (`1.84 MB` total).
+  - `world-src/cat.js`: Shared-scene 93-bone Bengal cat (`cat_rigged_3d.glb`, `MODEL_SCALE = 1.05`, enhanced Fresnel rim `0.26`, `walkTo`, `pet`, `reactToWind`, `lookAt`, `getDebugInfo`, audio gated by `isAudioEnabled()`).
+  - `world-src/companions.js`: 4 articulated koi fish in moonlit pond, White Moon Bird on terrace balustrade (`PERCH_A (-0.48, 1.13, -8.12)`) hopping to pavilion arch (`PERCH_B`), and Guiding Golden Firefly (`نجمة الدليل`).
+  - `world-src/messages.js`: Complete warm Arabic copy (`MAIN_LETTER`, 7 `JAR_NOTES`, `BALLOON_NOTE`, `DEFAULT_WISH`, 6-step `TREASURE_SECRETS`, `UI_TEXT`, Eastern digits `١/١/٢٠٢٧`, zero emojis).
+  - `world-src/rituals.js`: Gift #2 Velvet Celestial Star-Map Atlas (wall-clock 3-phase draw → soft `NormalBlending` lift → luminous 3D `CylinderGeometry` star-beams, `TubeGeometry` lunar ring & Arabic constellation labels for Orion, Sirius, Pleiades, Cassiopeia, Ursa Major over Iraq `١/١/٢٠٢٧`) + Dual Wish-Flight Carriers (inscribed Wish Sky Lantern OR flapping Origami Moon Crane with stardust trail).
+  - `world-src/ui.js`: Frosted RTL overlay controller (`#btn-journal` `٠/٦`, `#animal-whisper`, `#candle-bar` with live mic breath level bar + tap fallback, `#starmap-bar`, `#wish-drawer` with lantern/crane toggle, `#note-modal`, `#journal-modal`).
+  - `world-src/audio.js`: Upgraded with celesta `playMusicBox(on)`, `playBirdChirp()`, and hardened `createMicBreathDetector`.
+  - `world-src/world.js`: 880 true 6-petal open-cup silk tulips with stamen cores, 900 grass tufts, 26 nocturnal garden trees (inner rear trees cleared from doorway sightline), Gift #1 **Moonlit Crystal Music Box** inside velvet box (porcelain base, rotating wind-up key, glass dome, crescent moon, 10 orbiting stardust spheres, mini glowing tulip, inner light), `breathLean` flame bending, `extinguishCandles()`, `relightCandles()`, `110×110` horizon-blended terrain, softened `mistMat` (`0.05`), cleared console balloon, widened `giftHit`.
+  - `world-src/main.js`: 5 curated vistas (`0` Garden/Pond/Cat/Vases, `1` Entrance/Chandelier, `2` Dining Table/Cake/Music Box, `3` Star-Map Console, `4` Open-Terrace Moon/Bird/Cat/Wish Flight), `maxPolarAngle = 0.68π` (unobstructed upward sky gazing), wall-clock `realDt` camera glide, `finishRisingPaper()` on leaving Vista 3, duration-free tap check (`move < 18px`), 6-secret Animal Treasure Hunt progression.
+- **Verified Fixes & QA Outcomes (`390×844` mobile portrait):**
+  - Root-caused & fixed `NaN` vertex normals on `buildMoonBird()` `wingGeo` (`Math.max(0, x)` before `Math.pow(x / 0.18, 1.5)`), eliminating the `HalfFloatType` `UnrealBloomPass` white glare explosion across Vista 4 (`0 NaN positions/normals` asserted in Node).
+  - Fixed `OrbitControls.maxPolarAngle` ceiling-clipping teleport and pulled `VISTAS[4]` + sky pose cleanly past `z = -4.0` beam.
+  - Verified live: loading veil clear, welcome whisper (`القطة وسمكات الكوي`), tap-to-blow candles (`٠/٦` → `١/٦`), Wish Drawer carrier toggle (`طائر ورقي مضيء`) & crane flight, Gift #1 Music Box unlock (`٠/٦` → `١/٦`), Gift #2 Star-Map Atlas unlock (`١/٦` → `٢/٦`), luminous constellations + Arabic labels (`الجبّار`, `الثريّا`, `ذات الكرسي`, `الدب الأكبر`, `الشعرى`, `سماء ١/١/٢٠٢٧`), clean White Moon Bird tucked wings, zero glare, smooth dark horizon.
+  - Console: `0` JS, WebGL, or local asset errors (only expected offline VM proxy error `ERR_TUNNEL_CONNECTION_FAILED` on `fonts.googleapis.com`; non-blocking link + `Noto Sans Arabic` fallback kept for live GitHub Pages).
+- **Stage C Roadmap (Next):**
+  - `[ ]` **Real Phone Review & Polish:** Collect user feedback on flagship phone (`120Hz` pinch/orbit, real microphone breath sensitivity, real speaker balance for purr/meow/music box, and Arabic message copy review in `world-src/messages.js`).
+  - `[ ]` **Promote & Finalize:** Once approved, add optional trilingual (`ar`/`ckb`/`en`) support & keepsake card, and promote `world-sandbox.html` experience to `index.html` while keeping `game.html` strictly isolated.
+

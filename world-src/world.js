@@ -7,6 +7,8 @@ import {
   createFrostingBumpTexture,
   createMeadowTextures,
   createButterflyWingTexture,
+  createTulipPetalTexture,
+  createFoliageClusterTexture,
   createSoftGlowTexture
 } from './textures.js';
 import {
@@ -18,10 +20,11 @@ import {
 } from './shaders.js';
 
 export const CAT_ANCHOR_POINTS = {
-  garden: new THREE.Vector3(0.95, 0.0, 8.6),
-  entrance: new THREE.Vector3(-0.85, 0.24, 3.5),
-  tableSide: new THREE.Vector3(-1.35, 0.24, 0.72),
-  terrace: new THREE.Vector3(0.95, 0.24, -5.8)
+  garden: new THREE.Vector3(0.45, 0.0, 6.25),
+  entrance: new THREE.Vector3(-0.68, 0.24, 3.25),
+  tableSide: new THREE.Vector3(0.42, 0.24, 1.18),
+  lectern: new THREE.Vector3(1.55, 0.24, -2.55),
+  terrace: new THREE.Vector3(0.52, 0.24, -7.65)
 };
 
 function seededRand(seed) {
@@ -41,7 +44,6 @@ function normForMerge(g) {
     const count = out.getAttribute('position').count;
     out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
   }
-  // Remove tangent or extra attributes so all inputs match strictly
   for (const key of Object.keys(out.attributes)) {
     if (key !== 'position' && key !== 'normal' && key !== 'uv') out.deleteAttribute(key);
   }
@@ -55,15 +57,15 @@ function normForMerge(g) {
 export function getTerrainHeight(x, z) {
   const inDeck = Math.abs(x) < 5.8 && z > -9.6 && z < 4.7;
   const inPath = Math.abs(x) < 1.85 && z >= 4.0 && z <= 14.5;
-  const dPond = Math.hypot(x - (-2.95), z - 9.2);
-  if (inDeck || inPath || dPond < 2.15) return 0.0;
+  const dPond = Math.hypot(x - (-3.2), z - 8.9);
+  if (inDeck || inPath || dPond < 2.25) return 0.0;
 
   const distDeck = Math.max(
     0,
     Math.max(Math.abs(x) - 5.8, z < -9.6 ? -9.6 - z : z > 4.7 ? z - 4.7 : 0)
   );
   const distPath = (z >= 4.0 && z <= 14.5) ? Math.max(0, Math.abs(x) - 1.85) : 10;
-  const distPond = Math.max(0, dPond - 2.15);
+  const distPond = Math.max(0, dPond - 2.25);
   const mask = Math.min(
     THREE.MathUtils.smoothstep(distDeck, 0, 2.8),
     THREE.MathUtils.smoothstep(distPath, 0, 1.8),
@@ -77,59 +79,105 @@ export function getTerrainHeight(x, z) {
   return (rolling + bowl) * mask;
 }
 
+/**
+ * Exact walkable surface Y for characters (pavilion deck, entrance stairs, or meadow terrain).
+ */
+export function getGroundY(x, z) {
+  if (Math.abs(x) <= 4.8 && z >= -8.4 && z <= 4.4) return 0.24;
+  if (Math.abs(x) <= 1.95 && z > 4.4 && z <= 5.05) {
+    return 0.24 * (1 - (z - 4.4) / 0.65);
+  }
+  return getTerrainHeight(x, z);
+}
+
+function makeOpenPetalGeo(width, height, cupDepth, flare, tiltOut) {
+  const g = new THREE.PlaneGeometry(width, height, 3, 4);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i) + height * 0.5;
+    const u = x / (width * 0.5);
+    const v = y / height;
+    const bow = Math.cos(u * Math.PI * 0.5) * cupDepth * Math.sin(v * Math.PI);
+    const tipFlare = v > 0.60 ? Math.pow((v - 0.60) / 0.40, 2.0) * flare : 0;
+    pos.setY(i, y);
+    pos.setZ(i, bow + tipFlare);
+  }
+  g.computeVertexNormals();
+  g.rotateX(tiltOut);
+  return g;
+}
+
 function buildTulipGeometries() {
-  // Curved stem
+  // Graceful curved stem
   const stemCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0.014, 0.20, 0.008),
-    new THREE.Vector3(0.008, 0.42, -0.006),
-    new THREE.Vector3(0, 0.58, 0)
+    new THREE.Vector3(0.015, 0.20, 0.008),
+    new THREE.Vector3(0.009, 0.40, -0.006),
+    new THREE.Vector3(0, 0.57, 0)
   ]);
-  const stemGeo = new THREE.TubeGeometry(stemCurve, 5, 0.012, 4, false);
+  const stemGeo = new THREE.TubeGeometry(stemCurve, 6, 0.011, 5, false);
 
-  // Two graceful tapered leaves
+  // Two broad strap-like botanical tulip leaves cupping upward
   const makeLeaf = (ang, tilt, hScale) => {
-    const pts = [
-      new THREE.Vector2(0.001, 0),
-      new THREE.Vector2(0.042, 0.14 * hScale),
-      new THREE.Vector2(0.028, 0.32 * hScale),
-      new THREE.Vector2(0.002, 0.44 * hScale)
-    ];
-    const leaf = new THREE.LatheGeometry(pts, 3, 0, Math.PI * 0.85);
-    leaf.scale(1.0, 1.0, 0.28);
-    leaf.rotateZ(tilt);
-    leaf.rotateY(ang);
-    leaf.translate(0, 0.02, 0);
-    return leaf;
+    const g = new THREE.PlaneGeometry(0.082, 0.46 * hScale, 2, 4);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i) + 0.23 * hScale;
+      const v = y / (0.46 * hScale);
+      const taper = Math.sin(Math.pow(Math.max(0, v), 0.72) * Math.PI);
+      const trough = (1 - Math.abs(x) / 0.041) * -0.012;
+      pos.setX(i, x * Math.max(0.08, taper));
+      pos.setY(i, y);
+      pos.setZ(i, trough + v * v * 0.075);
+    }
+    g.computeVertexNormals();
+    g.rotateX(tilt);
+    g.rotateY(ang);
+    g.translate(0, 0.015, 0);
+    return g;
   };
   const foliageMerged = BufferGeometryUtils.mergeGeometries([
     normForMerge(stemGeo),
-    normForMerge(makeLeaf(0.4, 0.26, 0.92)),
-    normForMerge(makeLeaf(Math.PI + 0.2, -0.22, 0.82))
+    normForMerge(makeLeaf(0.45, 0.28, 0.94)),
+    normForMerge(makeLeaf(Math.PI + 0.25, 0.34, 0.84))
   ], false);
   foliageMerged.computeVertexNormals();
 
-  // 5-petal cupped 3D tulip blossom seated cleanly at stem tip y=0.58
-  const petalProfile = [
-    new THREE.Vector2(0.008, 0.0),
-    new THREE.Vector2(0.064, 0.068),
-    new THREE.Vector2(0.058, 0.138),
-    new THREE.Vector2(0.004, 0.180)
-  ];
+  // 6-petal OPEN-CUP silk tulip (3 inner cupped + 3 outer gracefully flared open)
   const petals = [];
-  for (let i = 0; i < 5; i++) {
-    const inner = i % 2 === 1;
-    const p = new THREE.LatheGeometry(petalProfile, 3, -0.62, 1.24);
-    p.scale(inner ? 0.90 : 1.0, inner ? 0.97 : 1.0, inner ? 0.90 : 1.0);
-    p.rotateY((i / 5) * Math.PI * 2 + (inner ? 0.08 : 0));
-    p.translate(0, 0.56, 0);
-    petals.push(normForMerge(p));
+  for (let i = 0; i < 3; i++) {
+    const inner = makeOpenPetalGeo(0.088, 0.168, 0.024, 0.018, 0.24);
+    inner.translate(0, 0.56, 0.012);
+    inner.rotateY((i / 3) * Math.PI * 2);
+    petals.push(normForMerge(inner));
+
+    const outer = makeOpenPetalGeo(0.098, 0.178, 0.028, 0.036, 0.44);
+    outer.translate(0, 0.558, 0.016);
+    outer.rotateY((i / 3) * Math.PI * 2 + Math.PI / 3);
+    petals.push(normForMerge(outer));
   }
   const blossomMerged = BufferGeometryUtils.mergeGeometries(petals, false);
   blossomMerged.computeVertexNormals();
 
+  // Tiny golden stamen & pistil core gleaming inside the open cup
+  const stamenParts = [];
+  const pistil = new THREE.ConeGeometry(0.008, 0.056, 5);
+  pistil.translate(0, 0.60, 0);
+  stamenParts.push(normForMerge(pistil));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.35;
+    const anther = new THREE.SphereGeometry(0.0085, 5, 4);
+    anther.scale(0.8, 1.5, 0.8);
+    anther.translate(Math.cos(a) * 0.022, 0.625, Math.sin(a) * 0.022);
+    stamenParts.push(normForMerge(anther));
+  }
+  const stamenMerged = BufferGeometryUtils.mergeGeometries(stamenParts, false);
+  stamenMerged.computeVertexNormals();
+
   stemGeo.dispose();
-  return { foliageGeo: foliageMerged, blossomGeo: blossomMerged };
+  return { foliageGeo: foliageMerged, blossomGeo: blossomMerged, stamenGeo: stamenMerged };
 }
 
 function injectWindSway(material, timeUniform) {
@@ -174,6 +222,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   const meadowTex = createMeadowTextures();
   const moonTex = createMoonTextures();
   const wingTex = createButterflyWingTexture();
+  const tulipPetalTex = createTulipPetalTexture();
+  const foliageTex = createFoliageClusterTexture();
   const glowTex = createSoftGlowTexture();
 
   /* -------------------------------------------------------------------
@@ -244,9 +294,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     }
   }
   ridgeGeo.computeVertexNormals();
-  const ridgeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(preset.fogColor).multiplyScalar(0.75),
-    roughness: 1.0,
+  const ridgeMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(preset.fogColor).lerp(new THREE.Color(preset.skyHorizon), 0.45),
     side: THREE.BackSide,
     fog: true
   });
@@ -257,12 +306,13 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   /* -------------------------------------------------------------------
      2. NOCTURNAL TERRAIN, POND, STEPPING STONES & LOW MIST
      ------------------------------------------------------------------- */
-  const terrainGeo = new THREE.PlaneGeometry(68, 68, 84, 84);
+  const terrainGeo = new THREE.PlaneGeometry(110, 110, 96, 96);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tCols = new Float32Array(tPos.count * 3);
   const cGrassA = new THREE.Color(preset.groundColor);
   const cGrassB = new THREE.Color(preset.groundAlt);
+  const cFog = new THREE.Color(preset.fogColor);
   const tmpC = new THREE.Color();
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
@@ -270,7 +320,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     const h = getTerrainHeight(x, z);
     tPos.setY(i, h);
     const mixF = THREE.MathUtils.clamp((Math.sin(x * 0.45) * Math.cos(z * 0.45) + 1) * 0.5, 0, 1);
-    tmpC.copy(cGrassA).lerp(cGrassB, mixF);
+    const edgeFade = THREE.MathUtils.smoothstep(Math.hypot(x, z), 20, 52);
+    tmpC.copy(cGrassA).lerp(cGrassB, mixF).lerp(cFog, edgeFade);
     tCols[i * 3] = tmpC.r;
     tCols[i * 3 + 1] = tmpC.g;
     tCols[i * 3 + 2] = tmpC.b;
@@ -283,7 +334,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     bumpMap: meadowTex.bumpMap,
     bumpScale: 0.06,
     roughness: 0.92,
-    metalness: 0.0
+    metalness: 0.0,
+    envMapIntensity: 0.25
   });
   const terrain = new THREE.Mesh(terrainGeo, terrainMat);
   terrain.receiveShadow = true;
@@ -291,9 +343,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Reflective Moonlit Pond (visible in Vista 0 left foreground alongside path)
   const pondGroup = new THREE.Group();
-  pondGroup.position.set(-2.95, 0.03, 9.2);
+  pondGroup.position.set(-3.2, 0.03, 8.9);
   const pondMat = createPondWaterMaterial(preset);
-  const pondMesh = new THREE.Mesh(new THREE.CircleGeometry(1.65, 48), pondMat);
+  const pondMesh = new THREE.Mesh(new THREE.CircleGeometry(1.80, 48), pondMat);
   pondMesh.rotation.x = -Math.PI / 2;
   pondMesh.userData = { interact: 'pond' };
   pondGroup.add(pondMesh);
@@ -308,9 +360,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     roughness: 0.85
   });
   const rimGeo = new THREE.DodecahedronGeometry(0.20, 1);
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * Math.PI * 2;
-    const rad = 1.54 + Math.sin(i * 3.1) * 0.10;
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2;
+    const rad = 1.69 + Math.sin(i * 3.1) * 0.11;
     const st = new THREE.Mesh(rimGeo, rimStoneMat);
     st.scale.set(1.15 + rng() * 0.5, 0.34 + rng() * 0.22, 0.88 + rng() * 0.45);
     st.position.set(Math.cos(a) * rad, 0.02, Math.sin(a) * rad);
@@ -318,21 +370,23 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     st.receiveShadow = true;
     pondGroup.add(st);
   }
-  // Floating glowing lotus blossoms on water
+  // Floating glowing lotus blossoms on water (interactive clue targets!)
   const lotusMat = new THREE.MeshStandardMaterial({
     color: '#F5E7E2',
     emissive: new THREE.Color(preset.cakeAccent),
-    emissiveIntensity: 0.24,
-    roughness: 0.55
+    emissiveIntensity: 0.28,
+    roughness: 0.5
   });
-  [[-0.45, 0.32], [0.55, -0.38], [0.16, 0.65]].forEach(([lx, lz]) => {
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), new THREE.MeshStandardMaterial({ color: preset.stemColor, roughness: 0.65 }));
+  [[-0.50, 0.36], [0.60, -0.40], [0.18, 0.72]].forEach(([lx, lz], idx) => {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.20, 16), new THREE.MeshStandardMaterial({ color: preset.stemColor, roughness: 0.65 }));
     pad.rotation.x = -Math.PI / 2;
     pad.position.set(lx, 0.015, lz);
-    const flower = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.08, 7, 1, true), lotusMat);
+    const flower = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.088, 7, 1, true), lotusMat);
     flower.rotation.x = Math.PI;
-    flower.position.set(lx, 0.05, lz);
+    flower.position.set(lx, 0.055, lz);
+    flower.userData = { interact: 'lotus', idx };
     pondGroup.add(pad, flower);
+    interactive.push(flower);
   });
   scene.add(pondGroup);
 
@@ -398,8 +452,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
 
   // Low-lying silk drifting mist sheets
   const mistMat = createMistMaterial(preset);
+  mistMat.uniforms.uOpacity.value = 0.05;
   const mistSheets = [];
-  [[0, 0.34, 9.2, 24, 14], [-8.5, 0.42, 2.0, 14, 18], [8.5, 0.42, 2.0, 14, 18], [0, 0.6, -13.5, 34, 16]].forEach(([mx, my, mz, mw, mh]) => {
+  [[0, 0.28, 9.2, 24, 14], [-8.5, 0.34, 2.0, 14, 18], [8.5, 0.34, 2.0, 14, 18], [0, 0.24, -13.5, 34, 16]].forEach(([mx, my, mz, mw, mh]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mistMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set(mx, my, mz);
@@ -408,9 +463,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   });
 
   /* -------------------------------------------------------------------
-     3. 1,050 INSTANCED 3D BOTANICAL TULIPS & 1,100 SWAYING GRASS TUFTS
+     3. 880 OPEN-CUP 6-PETAL TULIPS, 900 GRASS TUFTS & 20 NIGHT TREES
      ------------------------------------------------------------------- */
-  const { foliageGeo, blossomGeo } = buildTulipGeometries();
+  const { foliageGeo, blossomGeo, stamenGeo } = buildTulipGeometries();
   const tulipFoliageMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(preset.stemColor),
     roughness: 0.72,
@@ -418,18 +473,31 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   });
   const tulipBlossomMat = new THREE.MeshStandardMaterial({
     color: '#FFFFFF',
-    roughness: 0.45,
+    map: tulipPetalTex.map,
+    bumpMap: tulipPetalTex.bumpMap,
+    bumpScale: 0.012,
+    alphaTest: 0.22,
+    roughness: 0.42,
     metalness: 0.02,
     side: THREE.DoubleSide
   });
+  const stamenMat = new THREE.MeshStandardMaterial({
+    color: '#F2C058',
+    emissive: '#E69F30',
+    emissiveIntensity: 0.35,
+    roughness: 0.45
+  });
   injectWindSway(tulipFoliageMat, windTime);
   injectWindSway(tulipBlossomMat, windTime);
+  injectWindSway(stamenMat, windTime);
 
-  const tulipCount = 1050;
+  const tulipCount = 880;
   const tulipFoliage = new THREE.InstancedMesh(foliageGeo, tulipFoliageMat, tulipCount);
   const tulipBlossoms = new THREE.InstancedMesh(blossomGeo, tulipBlossomMat, tulipCount);
+  const tulipStamens = new THREE.InstancedMesh(stamenGeo, stamenMat, tulipCount);
   tulipFoliage.frustumCulled = false;
   tulipBlossoms.frustumCulled = false;
+  tulipStamens.frustumCulled = false;
   tulipFoliage.receiveShadow = true;
   tulipBlossoms.receiveShadow = true;
 
@@ -442,31 +510,29 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     let x, z;
     const zone = placed % 10;
     if (zone < 5) {
-      // Dense front moonlit tulip meadow flanking path & pond
       x = (rng() - 0.5) * 23;
       z = 4.6 + rng() * 10.9;
       if (Math.abs(x) > 11.5) continue;
     } else if (zone < 7) {
-      // Flanking left/right sides of pavilion
       x = (rng() < 0.5 ? -1 : 1) * (5.6 + rng() * 7.8);
       z = -8.2 + rng() * 13.5;
     } else {
-      // Lush terrace horizon meadow visible from Vista 3
       x = (rng() - 0.5) * 28;
       z = -8.8 - rng() * 9.2;
     }
     if (Math.abs(x) < 1.45 && z >= 3.8 && z <= 14.5) continue;
     if (Math.abs(x) < 5.75 && z > -8.9 && z < 4.7) continue;
-    if (Math.hypot(x - (-2.95), z - 9.2) < 1.85) continue;
+    if (Math.hypot(x - (-3.2), z - 8.9) < 2.0) continue;
 
     const y = getTerrainHeight(x, z) - 0.02;
-    const sc = 0.80 + rng() * 0.48;
+    const sc = 0.85 + rng() * 0.45;
     dummy.position.set(x, y, z);
     dummy.rotation.set((rng() - 0.5) * 0.14, rng() * Math.PI * 2, (rng() - 0.5) * 0.14);
-    dummy.scale.set(sc, sc * (0.88 + rng() * 0.30), sc);
+    dummy.scale.set(sc, sc * (0.88 + rng() * 0.28), sc);
     dummy.updateMatrix();
     tulipFoliage.setMatrixAt(placed, dummy.matrix);
     tulipBlossoms.setMatrixAt(placed, dummy.matrix);
+    tulipStamens.setMatrixAt(placed, dummy.matrix);
     const cIdx = Math.floor(rng() * 5);
     tulipColorIdx[placed] = cIdx;
     tulipBlossoms.setColorAt(placed, new THREE.Color(preset.tulips[cIdx]));
@@ -474,12 +540,14 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   }
   tulipFoliage.count = placed;
   tulipBlossoms.count = placed;
+  tulipStamens.count = placed;
   tulipFoliage.instanceMatrix.needsUpdate = true;
   tulipBlossoms.instanceMatrix.needsUpdate = true;
+  tulipStamens.instanceMatrix.needsUpdate = true;
   tulipBlossoms.instanceColor.needsUpdate = true;
-  scene.add(tulipFoliage, tulipBlossoms);
+  scene.add(tulipFoliage, tulipBlossoms, tulipStamens);
 
-  // 3-blade tapered curved swaying grass/fern tuft geometry (1 draw call for 1,100 tufts)
+  // 3-blade tapered curved swaying grass/fern tuft geometry (1 draw call for 900 tufts)
   const grassBlades = [];
   for (let b = 0; b < 3; b++) {
     const h = b === 1 ? 0.34 : 0.25 + b * 0.03;
@@ -506,7 +574,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     side: THREE.DoubleSide
   });
   injectWindSway(grassMat, windTime);
-  const grassCount = 1100;
+  const grassCount = 900;
   const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, grassCount);
   grassMesh.frustumCulled = false;
   grassMesh.receiveShadow = true;
@@ -528,7 +596,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     }
     if (Math.abs(x) < 1.25 && z >= 4.0 && z <= 14.5) continue;
     if (Math.abs(x) < 5.55 && z > -8.6 && z < 4.55) continue;
-    if (Math.hypot(x - (-2.95), z - 9.2) < 1.72) continue;
+    if (Math.hypot(x - (-3.2), z - 8.9) < 1.92) continue;
 
     const y = getTerrainHeight(x, z) - 0.015;
     const sc = 0.72 + rng() * 0.88;
@@ -542,6 +610,99 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   grassMesh.count = gPlaced;
   grassMesh.instanceMatrix.needsUpdate = true;
   scene.add(grassMesh);
+
+  // 20 Sculptural Nocturnal Garden Trees framing the perimeter (clear sightlines!)
+  const trunkGeo = new THREE.CylinderGeometry(0.11, 0.24, 3.2, 7);
+  trunkGeo.translate(0, 1.6, 0);
+  const crownParts = [];
+  for (let tier = 0; tier < 5; tier++) {
+    const r = (1.65 - tier * 0.25);
+    const y = 2.6 + tier * 0.92;
+    for (let p = 0; p < 3; p++) {
+      const plane = new THREE.PlaneGeometry(r * 1.9, r * 1.75);
+      plane.rotateY((p / 3) * Math.PI + tier * 0.42);
+      plane.rotateX((p - 1) * 0.22);
+      plane.translate((rng() - 0.5) * 0.28, y, (rng() - 0.5) * 0.28);
+      crownParts.push(normForMerge(plane));
+    }
+  }
+  const treeCrownGeo = BufferGeometryUtils.mergeGeometries(crownParts, false);
+  treeCrownGeo.computeVertexNormals();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#241C18', roughness: 0.95 });
+  const treeCrownMat = new THREE.MeshStandardMaterial({
+    map: foliageTex,
+    color: new THREE.Color(preset.stemColor).multiplyScalar(0.95),
+    emissive: new THREE.Color('#14221C'),
+    emissiveIntensity: 0.35,
+    alphaTest: 0.35,
+    roughness: 0.88,
+    side: THREE.DoubleSide
+  });
+  const treeCount = 26;
+  const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+  const crownMesh = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, treeCount);
+  let tPlaced = 0;
+  [[-6.4, -14.5, 1.05], [6.4, -14.5, 1.12], [-8.8, -17.5, 1.24], [8.8, -17.5, 1.18], [-8.6, -19.8, 1.05], [8.6, -19.8, 1.05]].forEach(([tx, tz, sc]) => {
+    const ty = getTerrainHeight(tx, tz) - 0.08;
+    dummy.position.set(tx, ty, tz);
+    dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+    dummy.scale.set(sc, sc * 1.08, sc);
+    dummy.updateMatrix();
+    trunkMesh.setMatrixAt(tPlaced, dummy.matrix);
+    crownMesh.setMatrixAt(tPlaced, dummy.matrix);
+    tPlaced++;
+  });
+  let tAtt = 0;
+  while (tPlaced < treeCount && tAtt < 600) {
+    tAtt++;
+    const ang = (tPlaced / treeCount) * Math.PI * 2 + (rng() - 0.5) * 0.26;
+    const rad = 14.5 + rng() * 9.5;
+    const tx = Math.cos(ang) * rad;
+    const tz = Math.sin(ang) * rad;
+    if (Math.abs(tx) < 11.5 && tz > -10.5 && tz < 16.0) continue;
+    if (Math.abs(tx) < 6.5 && tz > 12.0) continue;
+    const ty = getTerrainHeight(tx, tz) - 0.08;
+    const sc = 0.85 + rng() * 0.58;
+    dummy.position.set(tx, ty, tz);
+    dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+    dummy.scale.set(sc, sc * (0.9 + rng() * 0.35), sc);
+    dummy.updateMatrix();
+    trunkMesh.setMatrixAt(tPlaced, dummy.matrix);
+    crownMesh.setMatrixAt(tPlaced, dummy.matrix);
+    tPlaced++;
+  }
+  trunkMesh.count = tPlaced;
+  crownMesh.count = tPlaced;
+  trunkMesh.instanceMatrix.needsUpdate = true;
+  crownMesh.instanceMatrix.needsUpdate = true;
+  scene.add(trunkMesh, crownMesh);
+
+  function createHeroTulipBouquet(count, colorHexArr) {
+    const grp = new THREE.Group();
+    for (let i = 0; i < count; i++) {
+      const stemGrp = new THREE.Group();
+      const s = new THREE.Mesh(foliageGeo, tulipFoliageMat);
+      const bMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colorHexArr[i % colorHexArr.length]),
+        map: tulipPetalTex.map,
+        bumpMap: tulipPetalTex.bumpMap,
+        bumpScale: 0.012,
+        alphaTest: 0.22,
+        roughness: 0.40,
+        side: THREE.DoubleSide
+      });
+      const b = new THREE.Mesh(blossomGeo, bMat);
+      const st = new THREE.Mesh(stamenGeo, stamenMat);
+      stemGrp.add(s, b, st);
+      const a = (i / Math.max(1, count)) * Math.PI * 2;
+      const spread = count > 1 ? 0.038 : 0;
+      stemGrp.position.set(Math.cos(a) * spread, 0, Math.sin(a) * spread);
+      stemGrp.rotation.set(Math.sin(a) * 0.16, a, -Math.cos(a) * 0.18);
+      stemGrp.scale.setScalar(0.88 + (i % 3) * 0.08);
+      grp.add(stemGrp);
+    }
+    return grp;
+  }
 
   /* -------------------------------------------------------------------
      4. GRAND ARCHED PAVILION & PANORAMIC SKY TERRACE
@@ -718,7 +879,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     emissiveIntensity: 1.9,
     roughness: 0.18
   });
-  [[-2.55, 2.05], [2.55, 2.05], [-2.55, -2.05], [2.55, -2.05]].forEach(([lx, lz], i) => {
+  [[-3.3, 2.5], [3.3, 2.5], [-3.3, -2.5], [3.3, -2.5]].forEach(([lx, lz], i) => {
     const pivot = new THREE.Group();
     pivot.position.set(lx, 4.25, lz);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.95, 6), trimMat);
@@ -733,6 +894,17 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     pivot.userData.phase = i * 1.6;
     pavilionGroup.add(pivot);
     hangingLanterns.push(pivot);
+  });
+
+  // Two carved stone entrance plinths (top y = 0.68) for flanking Poly Haven ceramic vases
+  [-2.25, 2.25].forEach((px) => {
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), stepMat);
+    plinth.position.set(px, 0.46, 4.35);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.46), trimMat);
+    cap.position.set(px, 0.665, 4.35);
+    pavilionGroup.add(plinth, cap);
   });
 
   // Terrace low carved balustrade (z = -8.1) & warm corner lantern posts
@@ -1075,7 +1247,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     jarFlies.push(f);
   }
   const jarHit = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.18, 0.44, 12),
+    new THREE.CylinderGeometry(0.145, 0.145, 0.44, 12),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   jarHit.position.y = 0.21;
@@ -1130,33 +1302,114 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   giftLidPivot.add(lid, lidRib1, lidRib2, bowL, bowR);
   giftGroup.add(giftLidPivot);
 
-  // 5 Blooming multi-hue 3D tulips tucked inside gift box
-  const giftTulips = [];
-  const giftTulipMats = [];
-  for (let i = 0; i < 5; i++) {
-    const tg = new THREE.Group();
-    const stem = new THREE.Mesh(foliageGeo, tulipFoliageMat);
-    const tMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(preset.tulips[i]),
-      emissive: new THREE.Color(preset.tulips[i]),
-      emissiveIntensity: 0.22,
-      roughness: 0.38,
-      sheen: 0.55,
-      side: THREE.DoubleSide
-    });
-    const head = new THREE.Mesh(blossomGeo, tMat);
-    tg.add(stem, head);
-    tg.scale.setScalar(0.22);
-    const spread = (i - 2) * 0.030;
-    tg.position.set(spread, -0.02, (i % 2 - 0.5) * 0.025);
-    tg.rotation.z = -spread * 2.8;
-    tg.visible = false;
-    giftGroup.add(tg);
-    giftTulips.push(tg);
-    giftTulipMats.push(tMat);
+  // Gift #1: Moonlit Crystal Music Box rising smoothly from the velvet box
+  const musicBoxGroup = new THREE.Group();
+  musicBoxGroup.position.set(0, 0.04, 0);
+  musicBoxGroup.visible = false;
+
+  const mbPorcelainMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#FAF3E6'),
+    roughness: 0.16,
+    metalness: 0.04,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12
+  });
+  const mbGoldMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(preset.cakeFoil),
+    metalness: 0.88,
+    roughness: 0.20,
+    emissive: new THREE.Color(preset.cakeFoil),
+    emissiveIntensity: 0.18
+  });
+  const mbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.124, 0.078, 28), mbPorcelainMat);
+  mbBase.position.y = 0.039;
+  mbBase.castShadow = true;
+  const mbTrimBot = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.008, 8, 28), mbGoldMat);
+  mbTrimBot.rotation.x = Math.PI / 2;
+  mbTrimBot.position.y = 0.008;
+  const mbTrimTop = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.007, 8, 28), mbGoldMat);
+  mbTrimTop.rotation.x = Math.PI / 2;
+  mbTrimTop.position.y = 0.078;
+
+  // Rotating golden wind-up key on side of base
+  const mbKeyPivot = new THREE.Group();
+  mbKeyPivot.position.set(0.126, 0.040, 0);
+  const mbKeyStem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.046, 8), mbGoldMat);
+  mbKeyStem.rotation.z = Math.PI / 2;
+  mbKeyStem.position.x = 0.023;
+  const mbKeyBowA = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.004, 6, 16), mbGoldMat);
+  mbKeyBowA.position.set(0.048, 0.012, 0);
+  const mbKeyBowB = mbKeyBowA.clone();
+  mbKeyBowB.position.y = -0.012;
+  mbKeyPivot.add(mbKeyStem, mbKeyBowA, mbKeyBowB);
+
+  // Rotating inner celestial turntable
+  const mbSpinner = new THREE.Group();
+  mbSpinner.position.y = 0.082;
+
+  const mbTulipMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(preset.tulips[0]),
+    emissive: new THREE.Color(preset.tulips[0]),
+    emissiveIntensity: 0.42,
+    map: tulipPetalTex.map,
+    alphaTest: 0.22,
+    roughness: 0.35,
+    sheen: 0.65,
+    side: THREE.DoubleSide
+  });
+  const mbTulipStem = new THREE.Mesh(foliageGeo, tulipFoliageMat);
+  const mbTulipHead = new THREE.Mesh(blossomGeo, mbTulipMat);
+  const mbTulipStamen = new THREE.Mesh(stamenGeo, stamenMat);
+  const mbMiniTulip = new THREE.Group();
+  mbMiniTulip.add(mbTulipStem, mbTulipHead, mbTulipStamen);
+  mbMiniTulip.scale.setScalar(0.14);
+  mbMiniTulip.position.set(0, 0.0, 0);
+  mbSpinner.add(mbMiniTulip);
+
+  // Sculpted golden 3D crescent moon arching above the miniature tulip
+  const mbCrescent = new THREE.Mesh(
+    new THREE.TorusGeometry(0.036, 0.007, 8, 22, Math.PI * 1.38),
+    mbGoldMat
+  );
+  mbCrescent.position.set(0.022, 0.132, 0);
+  mbCrescent.rotation.z = -0.85;
+  mbSpinner.add(mbCrescent);
+
+  // 10 orbiting golden stardust spheres inside dome
+  const mbStarGeo = new THREE.SphereGeometry(0.0055, 6, 6);
+  const mbStarMat = new THREE.MeshBasicMaterial({ color: '#FFF0C2' });
+  const mbStars = [];
+  for (let i = 0; i < 10; i++) {
+    const s = new THREE.Mesh(mbStarGeo, mbStarMat);
+    mbSpinner.add(s);
+    mbStars.push({ mesh: s, ang: (i / 10) * Math.PI * 2, rad: 0.056 + (i % 2) * 0.018, y: 0.045 + (i % 5) * 0.026 });
   }
+
+  // Crystal glass bell dome
+  const mbDomeMat = new THREE.MeshPhysicalMaterial({
+    color: '#FFF9F0',
+    transparent: true,
+    opacity: 0.26,
+    roughness: 0.06,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    depthWrite: false
+  });
+  const mbDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.106, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    mbDomeMat
+  );
+  mbDome.position.y = 0.076;
+  mbDome.scale.set(1, 1.62, 1);
+
+  const mbLight = new THREE.PointLight(preset.cakeFoil, 0.0, 1.6, 2.0);
+  mbLight.position.set(0, 0.18, 0);
+
+  musicBoxGroup.add(mbBase, mbTrimBot, mbTrimTop, mbKeyPivot, mbSpinner, mbDome, mbLight);
+  giftGroup.add(musicBoxGroup);
   const giftHit = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.38, 0.42),
+    new THREE.BoxGeometry(0.52, 0.46, 0.52),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   giftHit.position.y = 0.18;
@@ -1165,38 +1418,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   interactive.push(giftHit);
   scene.add(giftGroup);
 
-  /* --- E. Crystal Vase with 3 Tulips on Left Side of Table --- */
-  const vaseGroup = new THREE.Group();
-  vaseGroup.position.set(-1.02, TABLE_Y, -0.22);
-  const vaseProfile = [
-    new THREE.Vector2(0.001, 0),
-    new THREE.Vector2(0.09, 0),
-    new THREE.Vector2(0.12, 0.11),
-    new THREE.Vector2(0.065, 0.24),
-    new THREE.Vector2(0.085, 0.30)
-  ];
-  const vase = new THREE.Mesh(new THREE.LatheGeometry(vaseProfile, 24), jarGlassMat);
-  vaseGroup.add(vase);
+  /* --- E. Crystal Vase slot (filled by Poly Haven antique_ceramic_vase_01 in decor.js) --- */
   const vaseTulipMats = [];
-  for (let i = 0; i < 3; i++) {
-    const vg = new THREE.Group();
-    const sM = new THREE.Mesh(foliageGeo, tulipFoliageMat);
-    const hMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(preset.tulips[i]),
-      roughness: 0.38,
-      sheen: 0.5,
-      side: THREE.DoubleSide
-    });
-    const hM = new THREE.Mesh(blossomGeo, hMat);
-    vg.add(sM, hM);
-    vg.scale.setScalar(0.62);
-    vg.position.set((i - 1) * 0.04, 0.05, (i % 2 - 0.5) * 0.03);
-    vg.rotation.z = (i - 1) * -0.22;
-    vg.rotation.x = (i === 1 ? 0.12 : -0.10);
-    vaseGroup.add(vg);
-    vaseTulipMats.push(hMat);
-  }
-  scene.add(vaseGroup);
 
   /* -------------------------------------------------------------------
      6. 6 SPRING-PHYSICS SATIN 3D BALLOONS
@@ -1214,9 +1437,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
   const balloonGeo = new THREE.LatheGeometry(balloonProfile, 24);
   const balloons = [];
   const balloonAnchors = [
-    [-2.18, -0.88, 2.25], [2.18, -0.88, 2.38],
-    [-2.42, 1.05, 2.18], [2.42, 1.05, 2.30],
-    [-1.85, -2.55, 2.48], [1.85, -2.55, 2.42]
+    [-2.45, -0.95, 2.28], [2.45, -0.95, 2.38],
+    [-2.65, 1.25, 2.20], [2.65, 1.25, 2.32],
+    [-2.20, -3.10, 2.48], [3.85, -0.45, 2.44]
   ];
   balloonAnchors.forEach(([bx, bz, targetH], i) => {
     const bMat = new THREE.MeshPhysicalMaterial({
@@ -1394,6 +1617,7 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     presetId: initialPresetId,
     candlesLit: true,
     litFactor: 1.0,
+    breathLean: 0.0,
     envOpen: false,
     envFactor: 0.0,
     giftOpen: false,
@@ -1445,13 +1669,19 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     lerpCol(curtainMat.sheenColor, p.cakeFoil, ca);
     lerpCol(rimStoneMat.color, p.pathStone, ca);
     lerpCol(stepMat.color, p.pathStone, ca);
-    lerpCol(ridgeMat.color, p.fogColor, ca);
+    lerpTargets.color.set(p.fogColor).lerp(tmpC.set(p.skyHorizon), 0.45);
+    ridgeMat.color.lerp(lerpTargets.color, ca);
     lerpCol(tulipFoliageMat.color, p.stemColor, ca);
     lerpCol(grassMat.color, p.stemColor, ca);
+    lerpTargets.color.set(p.stemColor).multiplyScalar(0.95);
+    treeCrownMat.color.lerp(lerpTargets.color, ca);
     lerpCol(tier1Mat.color, p.cakeTier1, ca);
     lerpCol(tier2Mat.color, p.cakeTier2, ca);
     lerpCol(accentMat.color, p.cakeAccent, ca);
     lerpCol(goldPipingMat.color, p.cakeFoil, ca);
+    lerpCol(mbGoldMat.color, p.cakeFoil, ca);
+    lerpCol(mbGoldMat.emissive, p.cakeFoil, ca);
+    lerpCol(mbLight.color, p.cakeFoil, ca);
     lerpCol(envMat.color, p.envelopeColor, ca);
     lerpCol(sealMat.color, p.waxSeal, ca);
     lerpCol(giftMat.color, p.giftColor, ca);
@@ -1479,22 +1709,22 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
       tulipBlossoms.setColorAt(i, new THREE.Color(p.tulips[tulipColorIdx[i]]));
     }
     tulipBlossoms.instanceColor.needsUpdate = true;
-    giftTulipMats.forEach((m, i) => {
-      m.color.set(p.tulips[i]);
-      m.emissive.set(p.tulips[i]);
-    });
+    mbTulipMat.color.set(p.tulips[0]);
+    mbTulipMat.emissive.set(p.tulips[0]);
     vaseTulipMats.forEach((m, i) => m.color.set(p.tulips[i]));
     balloons.forEach((b, i) => b.mat.color.set(p.balloons[i]));
 
     // Terrain vertex colors refresh
     const cA = new THREE.Color(p.groundColor);
     const cB = new THREE.Color(p.groundAlt);
+    const cF = new THREE.Color(p.fogColor);
     const colAttr = terrainGeo.attributes.color;
     for (let i = 0; i < colAttr.count; i++) {
       const x = tPos.getX(i);
       const z = tPos.getZ(i);
       const mixF = THREE.MathUtils.clamp((Math.sin(x * 0.45) * Math.cos(z * 0.45) + 1) * 0.5, 0, 1);
-      tmpC.copy(cA).lerp(cB, mixF);
+      const edgeFade = THREE.MathUtils.smoothstep(Math.hypot(x, z), 20, 52);
+      tmpC.copy(cA).lerp(cB, mixF).lerp(cF, edgeFade);
       colAttr.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
     }
     colAttr.needsUpdate = true;
@@ -1534,7 +1764,8 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     moonLight.intensity = THREE.MathUtils.lerp(p.moonLightIntensity * 1.48, p.moonLightIntensity, state.litFactor);
     hemiLight.intensity = THREE.MathUtils.lerp(p.hemiIntensity * 1.25, p.hemiIntensity, state.litFactor);
 
-    const windLean = Math.sin(elapsed * 1.15) * 0.02;
+    state.breathLean = Math.max(0, state.breathLean - dt * 1.4);
+    const windLean = Math.sin(elapsed * 1.15) * 0.02 + state.breathLean * 0.14;
     candleMats.forEach((fm) => {
       fm.uniforms.uTime.value = elapsed;
       fm.uniforms.uLit.value = state.litFactor;
@@ -1571,18 +1802,23 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     vellumCard.position.y = 0.016 + state.envFactor * 0.06;
     vellumCard.rotation.x = state.envFactor * 0.24;
 
-    // Gift box hinged lid & 5 blooming tulips
+    // Gift #1 box hinged lid & Moonlit Crystal Music Box
     const giftTarget = state.giftOpen ? 1.0 : 0.0;
     state.giftFactor += (giftTarget - state.giftFactor) * (1 - Math.exp(-4.5 * dt));
     giftLidPivot.rotation.x = state.giftFactor * -1.95;
-    giftTulips.forEach((tg, i) => {
-      tg.visible = state.giftFactor > 0.03;
-      const spread = (i - 2) * (0.030 + state.giftFactor * 0.028);
-      tg.position.set(spread, -0.02 + state.giftFactor * (0.18 + (i === 2 ? 0.05 : 0)), (i % 2 - 0.5) * 0.035);
-      tg.scale.setScalar(0.22 + state.giftFactor * 0.50);
-      tg.rotation.z = -spread * 2.8;
-      tg.rotation.y = Math.sin(elapsed * 1.2 + i) * 0.14 * state.giftFactor;
-    });
+    const mbVis = state.giftFactor > 0.03;
+    musicBoxGroup.visible = mbVis;
+    if (mbVis) {
+      musicBoxGroup.position.y = 0.03 + state.giftFactor * 0.22;
+      musicBoxGroup.scale.setScalar(0.68 + state.giftFactor * 0.36);
+      mbKeyPivot.rotation.x = elapsed * 2.1;
+      mbSpinner.rotation.y = elapsed * 0.85;
+      mbStars.forEach((st, i) => {
+        const a = st.ang + elapsed * (0.95 + (i % 3) * 0.25);
+        st.mesh.position.set(Math.cos(a) * st.rad, st.y + Math.sin(elapsed * 2.2 + i) * 0.012, Math.sin(a) * st.rad);
+      });
+    }
+    mbLight.intensity = 0.42 * state.giftFactor;
 
     // Jar cork pop & firefly swirl burst
     if (state.jarBurst > 0) state.jarBurst = Math.max(0, state.jarBurst - dt * 0.42);
@@ -1662,12 +1898,25 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     }
   }
 
+  function extinguishCandles() {
+    state.candlesLit = false;
+    state.breathLean = 0;
+    smokeSprites.forEach((sm, i) => { sm.age = i * 0.06; });
+    return false;
+  }
+
+  function relightCandles() {
+    state.candlesLit = true;
+    state.breathLean = 0;
+    return true;
+  }
+
   function toggleCandles() {
-    state.candlesLit = !state.candlesLit;
-    if (!state.candlesLit) {
-      smokeSprites.forEach((sm, i) => { sm.age = i * 0.06; });
-    }
-    return state.candlesLit;
+    return state.candlesLit ? extinguishCandles() : relightCandles();
+  }
+
+  function setBreathLean(amount) {
+    state.breathLean = Math.max(0, Math.min(1, Number(amount) || 0));
   }
 
   function nudgeBalloon(idx, impulseVec) {
@@ -1692,6 +1941,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     update,
     setPreset: applyPresetImmediateOrTarget,
     toggleCandles,
+    extinguishCandles,
+    relightCandles,
+    setBreathLean,
     toggleEnvelope: () => (state.envOpen = !state.envOpen),
     triggerJar: () => { state.jarBurst = 1.0; },
     toggleGift: () => (state.giftOpen = !state.giftOpen),
@@ -1701,6 +1953,9 @@ export function buildWorld({ scene, pbr, initialPresetId = 'orangery' }) {
     launchLantern: (x, y, z) => spawnSkyLantern(x, y, z, false),
     setTouchPoint,
     setPixelRatioUniform: (dpr) => { fireflyMat.uniforms.uPixelRatio.value = dpr; },
-    catAnchorPoints: CAT_ANCHOR_POINTS
+    catAnchorPoints: CAT_ANCHOR_POINTS,
+    createHeroTulipBouquet,
+    glowTex,
+    getGroundY
   };
 }
